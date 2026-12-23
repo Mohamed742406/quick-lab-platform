@@ -90,3 +90,31 @@ body.bar-collapsed header.bar{padding:5px 8px}
   body.bar-collapsed .mini{flex:1 1 auto}
   body.bar-collapsed .barToggle{font-size:11px;padding:5px 8px}
 }
+
+/* ── سجل العينات ── */
+.logbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.logbar input[type=search],.logbar input:not([type]){flex:1 1 220px;min-width:160px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:12px;background:#fff}
+.logbar select{padding:7px 8px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:12px;background:#fff}
+.btn.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.danger{color:#b3261e;border-color:rgba(179,38,30,.35)}
+.btn.danger:hover{background:#fdecea}
+.logtable{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.logtable table{width:100%;border-collapse:collapse;font-size:11.5px;background:#fff}
+.logtable thead th{background:#eef3fa;color:var(--blue);font-size:11px;font-weight:800;padding:7px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.logtable td{padding:6px;border-bottom:1px solid #eef1f6;text-align:center;vertical-align:middle}
+.logtable tbody tr:hover{background:#fbfdff}
+.logtable td.racts{white-space:nowrap}
+.logtable td.racts .btn{padding:4px 8px;font-size:11px;margin:0 2px}
+@media (max-width:760px){
+  .logtable{border:0;overflow:visible}
+  .logtable table,.logtable thead,.logtable tbody,.logtable tr,.logtable td{display:block;width:auto}
+  .logtable thead{display:none}
+  .logtable tr{border:1px solid var(--line);border-radius:10px;margin-bottom:7px;padding:6px 8px;background:#fff;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+  .logtable td{border:0;padding:2px 0;text-align:right;font-size:11.5px;display:flex;justify-content:space-between;gap:6px}
+  .logtable td:before{content:attr(data-l);color:var(--muted);font-size:10.5px;font-weight:700}
+  .logtable td.racts{grid-column:1 / -1;justify-content:flex-end;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px}
+  .logtable td.racts:before{content:''}
+  .logbar input,.logbar select{flex:1 1 100%}
+  .logbar .btn{flex:1 1 auto}
+}

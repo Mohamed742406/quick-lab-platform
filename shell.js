@@ -231,7 +231,7 @@ function renderSummary(){
     {t:'proctor',nm:'البروكتور D1557/D698',
      vals:(p&&isFinite(p.mdd))?[['MDD',fmt(p.mdd,3)],['OMC',fmt(p.omc,1)+'%'],['مصححة',fmt(p.mddCorr,3)]]:null},
     {t:'classification',nm:'التصنيف D2487 / M145',
-     vals:(g&&g.uscs)?[['USCS',g.uscs],['AASHTO',g.aashto||'—'],['GI',g.gi||'—']]:null}
+     vals:(g&&g.uscs&&g.uscs!=='—')?[['USCS',g.uscs],['AASHTO',g.aashto||'—'],['GI',g.gi||'—']]:null}
   ];
   $('sumRows').innerHTML=rows.map(r=>
     '<div class="row'+(r.vals?' done':'')+'">'+
@@ -340,6 +340,275 @@ function flash(msg){
 }
 
 /* ── بدء التشغيل ── */
+/* ══════════════════ سجل العينات ══════════════════ */
+const LOG_KEY='qlp_log_v1';
+
+function logRead(){
+  try{ const o=JSON.parse(localStorage.getItem(LOG_KEY)||'[]'); return Array.isArray(o)?o:[]; }catch(e){ return []; }
+}
+function logWrite(arr){
+  try{ localStorage.setItem(LOG_KEY,JSON.stringify(arr)); return true; }
+  catch(e){ flash('مساحة التخزين اتملأت — صدّر JSON واحذف عينات قديمة'); return false; }
+}
+/* نسخة من قيم كل الحقول في المنصة (نص مضغوط: id␁value␂id␁value) */
+function captureForm(t){
+  const d=docOf(t); if(!d) return '';
+  const parts=[];
+  d.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{
+    if(el.type==='file') return;
+    let v;
+    if(el.type==='checkbox'||el.type==='radio') v=el.checked?'1':'0';
+    else v=el.value;
+    if(v===''||v==null) return;
+    parts.push(el.id+'\u0001'+String(v).replace(/[\u0001\u0002\u0003]/g,' '));
+  });
+  return parts.join('\u0002');
+}
+function applyForm(t,str){
+  const d=docOf(t); if(!d||!str) return 0;
+  let n=0;
+  str.split('\u0002').forEach(pair=>{
+    const i=pair.indexOf('\u0001'); if(i<0) return;
+    const id=pair.slice(0,i), v=pair.slice(i+1);
+    const el=d.getElementById(id); if(!el) return;
+    if(el.type==='checkbox'||el.type==='radio') el.checked=(v==='1');
+    else el.value=(v==='\u0003'?'':v);
+    try{ el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+    n++;
+  });
+  return n;
+}
+/* ── ضغط بسيط (LZW) عشان السجل يستحمل ألف عينة ── */
+function lzwEnc(s){
+  if(!s) return '';
+  const dict=new Map(); let code=256; const out=[];
+  for(let i=0;i<256;i++) dict.set(String.fromCharCode(i),i);
+  let w='';
+  for(const c of s){
+    const wc=w+c;
+    if(dict.has(wc)) w=wc;
+    else{ out.push(dict.get(w)); dict.set(wc,code++); w=c; }
+  }
+  if(w) out.push(dict.get(w));
+  return out.map(c=>String.fromCharCode(c)).join('');
+}
+function lzwDec(s){
+  if(!s) return '';
+  const dict=[]; for(let i=0;i<256;i++) dict[i]=String.fromCharCode(i);
+  let code=256;
+  let w=dict[s.charCodeAt(0)];
+  let out=w;
+  for(let i=1;i<s.length;i++){
+    const c=s.charCodeAt(i);
+    let entry;
+    if(dict[c]!==undefined) entry=dict[c];
+    else entry=w+w[0];
+    out+=entry;
+    dict[code++]=w+entry[0];
+    w=entry;
+  }
+  return out;
+}
+function pack(str){
+  if(!str) return '';
+  try{ const e=lzwEnc(str); if(lzwDec(e)===str) return 'z'+e; }catch(e){}
+  return 'r'+str;
+}
+function unpack(s){ if(!s) return ''; return s[0]==='z'?lzwDec(s.slice(1)):s.slice(1); }
+
+/* ── خط الأساس (حالة المنصات الافتراضية) — بيتخزن مرة واحدة ── */
+const BASE_KEY='qlp_base_v1';
+let BASE={};
+function baseOf(t){
+  if(BASE[t]!=null) return BASE[t];
+  let store={};
+  try{ store=JSON.parse(localStorage.getItem(BASE_KEY)||'{}'); }catch(e){}
+  if(typeof store[t]!=='string'||!store[t]){
+    store[t]=captureForm(t);
+    try{ localStorage.setItem(BASE_KEY,JSON.stringify(store)); }catch(e){}
+  }
+  BASE[t]=store[t];
+  return BASE[t];
+}
+function diffForm(t){
+  const cur=captureForm(t), base=baseOf(t);
+  /* حقول بيانات العينة بتتكتب تلقائياً وقت الفتح، مش محتاجة تتخزن مع كل عينة */
+  const meta={};
+  const fr=FRAMES[t];
+  if(fr) ['code','proj','client','date'].forEach(k=>(fr[k]||[]).forEach(id=>{ meta[id]=1; }));
+  const bmap={};
+  base.split('\u0002').forEach(p=>{ const i=p.indexOf('\u0001'); if(i>0) bmap[p.slice(0,i)]=p.slice(i+1); });
+  const out=[], seen={};
+  cur.split('\u0002').forEach(p=>{
+    const i=p.indexOf('\u0001'); if(i<0) return;
+    const id=p.slice(0,i), v=p.slice(i+1);
+    seen[id]=1;
+    if(meta[id]) return;
+    if(bmap[id]===undefined || bmap[id]!==v) out.push(id+'\u0001'+v);
+  });
+  Object.keys(bmap).forEach(id=>{ if(meta[id]) return; if(!seen[id] && bmap[id]!=='') out.push(id+'\u0001\u0003'); });
+  return out.join('\u0002');
+}
+function recalcAll(){
+  try{ const w=$('f-gradation').contentWindow;
+    ['calculate','s1_calculate','ss_calculate'].forEach(fn=>{ try{ if(typeof w[fn]==='function') w[fn](); }catch(e){} });
+  }catch(e){}
+  try{ const w=$('f-proctor').contentWindow;
+    ['1557','698'].forEach(p=>{ try{ if(typeof w.calcAll==='function') w.calcAll(p); }catch(e){} });
+  }catch(e){}
+  try{ const w=$('f-atterberg').contentWindow;
+    try{ if(typeof w.calcPL==='function') w.calcPL(); }catch(e){}
+    try{ if(typeof w.updateReport==='function') w.updateReport(); }catch(e){}
+  }catch(e){}
+}
+function currentStatus(){
+  const g=readGradation(), a=readAtterberg(), p=readProctor();
+  return {g:(g&&isFinite(g.p200))?1:0, a:(a&&isFinite(a.ll))?1:0, p:(p&&isFinite(p.mdd))?1:0, c:(g&&g.uscs&&g.uscs!=='—')?1:0};
+}
+function saveCurrentSample(){
+  const code=$('code').value.trim();
+  if(!code){ flash('اكتب كود العينة الأول'); $('code').focus(); return; }
+  applyToAll();
+  recalcAll();
+  const arr=logRead();
+  const old=arr.find(s=>s.code===code);
+  const item={
+    id: old?old.id:('s'+Date.now()+Math.random().toString(36).slice(2,6)),
+    code: code,
+    date: $('date').value,
+    client: $('client').value.trim(),
+    project: $('proj').value.trim(),
+    t: currentStatus(),
+    f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor'))},
+    u: Date.now()
+  };
+  const i=arr.findIndex(s=>s.code===code);
+  if(i>=0) arr[i]=item; else arr.unshift(item);
+  if(logWrite(arr)){ renderLog(); flash(old?('تم تحديث العينة '+code):('تم حفظ العينة '+code)); }
+}
+function openSample(id){
+  const arr=logRead(), s=arr.find(x=>x.id===id);
+  if(!s) return;
+  $('code').value=s.code||''; $('proj').value=s.project||''; $('client').value=s.client||''; $('date').value=s.date||'';
+  ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||''};
+  try{ localStorage.setItem(LS,JSON.stringify(ST)); }catch(e){}
+  applyToAll();
+  ['gradation','atterberg','proctor'].forEach(t=>{
+    applyForm(t, baseOf(t));                       /* رجّع المنصة لحالتها الافتراضية */
+    const k = t==='gradation'?'g':(t==='atterberg'?'a':'p');
+    applyForm(t, unpack(s.f&&s.f[k]));             /* وبعدين طبّق قراءات العينة */
+  });
+  recalcAll();
+  show('summary');
+  setTimeout(()=>{ refreshResults(); },350);
+  flash('فتحت العينة '+s.code);
+}
+function duplicateSample(id){
+  const arr=logRead(), s=arr.find(x=>x.id===id);
+  if(!s) return;
+  let base=(s.code||'S')+'-C', n=1, code=base;
+  while(arr.some(x=>x.code===code)){ n++; code=base+n; }
+  const copy=JSON.parse(JSON.stringify(s));
+  copy.id='s'+Date.now()+Math.random().toString(36).slice(2,6);
+  copy.code=code; copy.u=Date.now();
+  arr.unshift(copy);
+  if(logWrite(arr)){ renderLog(); flash('اتعملت نسخة: '+code); }
+}
+function deleteSample(id){
+  const arr=logRead(), s=arr.find(x=>x.id===id);
+  if(!s) return;
+  if(!confirm('حذف العينة '+s.code+' نهائياً؟')) return;
+  logWrite(arr.filter(x=>x.id!==id));
+  renderLog();
+  flash('اتحذفت العينة '+s.code);
+}
+function exportLog(){
+  const arr=logRead();
+  if(!arr.length){ flash('مفيش عينات للتصدير'); return; }
+  const blob=new Blob([JSON.stringify({app:'quick-lab',version:1,exportedAt:new Date().toISOString(),items:arr},null,1)],{type:'application/json'});
+  const a=document.createElement('a');
+  const d=new Date(), pad=x=>String(x).padStart(2,'0');
+  a.href=URL.createObjectURL(blob);
+  a.download='سجل-العينات-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  flash('تم تصدير '+arr.length+' عينة');
+}
+function importLog(inp){
+  const f=inp.files&&inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let data;
+    try{ data=JSON.parse(String(r.result)); }catch(e){ flash('الملف مش JSON صالح'); inp.value=''; return; }
+    const items=Array.isArray(data)?data:(data.items||[]);
+    if(!items.length){ flash('الملف مفيهوش عينات'); inp.value=''; return; }
+    const arr=logRead();
+    let added=0, upd=0;
+    items.forEach(it=>{
+      if(!it||!it.code) return;
+      const i=arr.findIndex(x=>x.code===it.code);
+      if(i>=0){ arr[i]=Object.assign({},it,{id:arr[i].id}); upd++; }
+      else { arr.push(Object.assign({},it,{id:it.id||('s'+Date.now()+Math.random().toString(36).slice(2,6))})); added++; }
+    });
+    if(logWrite(arr)){ renderLog(); flash('استيراد: '+added+' جديدة و '+upd+' محدّثة'); }
+    inp.value='';
+  };
+  r.readAsText(f);
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function stPill(v){ return v?'<span class="pill g">محسوب</span>':'<span class="pill">—</span>'; }
+function renderLog(){
+  const wrap=$('logWrap'); if(!wrap) return;
+  let arr=logRead();
+  const q=($('logSearch')?$('logSearch').value.trim().toLowerCase():'');
+  const sort=$('logSort')?$('logSort').value:'new';
+  if(q) arr=arr.filter(s=>[s.code,s.client,s.project,s.date].join(' ').toLowerCase().indexOf(q)>=0);
+  /* الترتيب بتاريخ العينة نفسه (YYYY-MM-DD) — واللي مالهوش تاريخ يروح الآخر دايماً */
+  const bySaved=(a,b)=>(a.u||0)-(b.u||0);
+  const byCode=(a,b)=>String(a.code||'').localeCompare(String(b.code||''),'ar',{numeric:true});
+  const tie=(a,b,desc)=>(desc? -bySaved(a,b): bySaved(a,b)) || byCode(a,b);
+  const dateOrder=(desc)=>(a,b)=>{
+    const da=String(a.date||''), db=String(b.date||'');
+    if(!da && !db) return tie(a,b,desc);
+    if(!da) return 1;                 /* بدون تاريخ → آخر الجدول */
+    if(!db) return -1;
+    if(da!==db) return desc ? (da<db?1:-1) : (da<db?-1:1);
+    return tie(a,b,desc);             /* نفس التاريخ → الأحدث حفظاً، وبعدين الكود */
+  };
+  const cmp={
+    new: dateOrder(true),             /* الأحدث أولاً — الافتراضي */
+    old: dateOrder(false),
+    code: byCode,
+    saved: (a,b)=> -bySaved(a,b) || byCode(a,b)
+  }[sort]||dateOrder(true);
+  arr=arr.slice().sort(cmp);
+  const total=logRead().length;
+  if($('logCount')) $('logCount').textContent=total?((q?(arr.length+' من '+total):total)+' عينة'):'فاضي';
+  if(!arr.length){
+    wrap.innerHTML='<div class="note">'+(q?'مفيش نتايج للبحث ده.':'مفيش عينات محفوظة لسه — املأ بيانات العينة فوق واضغط «حفظ العينة الحالية».')+'</div>';
+    return;
+  }
+  const rows=arr.map(s=>{
+    const t=s.t||{};
+    return '<tr>'+
+      '<td data-l="الكود"><b>'+esc(s.code)+'</b></td>'+
+      '<td data-l="التاريخ">'+esc(s.date||'—')+'</td>'+
+      '<td data-l="العميل">'+esc(s.client||'—')+'</td>'+
+      '<td data-l="المشروع">'+esc(s.project||'—')+'</td>'+
+      '<td data-l="التدرج">'+stPill(t.g)+'</td>'+
+      '<td data-l="أتربيرج">'+stPill(t.a)+'</td>'+
+      '<td data-l="البروكتور">'+stPill(t.p)+'</td>'+
+      '<td data-l="التصنيف">'+stPill(t.c)+'</td>'+
+      '<td class="racts"><button class="btn" onclick="openSample(\''+s.id+'\')">فتح</button>'+
+        '<button class="btn" onclick="duplicateSample(\''+s.id+'\')">نسخة</button>'+
+        '<button class="btn danger" onclick="deleteSample(\''+s.id+'\')">حذف</button></td>'+
+    '</tr>';
+  }).join('');
+  wrap.innerHTML='<div class="logtable"><table><thead><tr>'+
+    '<th>الكود</th><th>التاريخ</th><th>العميل</th><th>المشروع</th><th>التدرج</th><th>أتربيرج</th><th>البروكتور</th><th>التصنيف</th><th>إجراءات</th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
 (function init(){
   try{
     const s=JSON.parse(localStorage.getItem(LS)||'{}');
@@ -359,6 +628,7 @@ function flash(msg){
   const isMobile=window.matchMedia('(max-width:640px)').matches;
   toggleBar(isMobile ? (barPref==='0'?false:true) : (barPref==='1'));
   updateMini();
+  renderLog();
   const h=(location.hash||'').replace('#','');
   if(h&&['summary','gradation','atterberg','proctor','classification'].indexOf(h)>=0) show(h);
   const frames=['f-gradation','f-atterberg','f-proctor','f-classification'];
@@ -369,6 +639,8 @@ function flash(msg){
     f.addEventListener('load',()=>{
       /* أي زرار طباعة جوه المنصة نفسها يطبع نسختها هي (مش صفحة المنصة الموحدة) */
       try{ f.contentWindow.print=function(){ printTabFor(idToTab[id]); }; }catch(e){}
+      /* خط الأساس قبل أي بيانات تتكتب في المنصة */
+      try{ if(idToTab[id]!=='classification') baseOf(idToTab[id]); }catch(e){}
       if(ST.code||ST.project||ST.client||ST.date) setTimeout(applyToAll,200);
       left--;
       if(left===0) setTimeout(refreshResults,400);

@@ -48,6 +48,24 @@
       <div id="sumRows"></div>
       <div class="note" id="sumNote">اكتب كود العينة فوق واضغط «تطبيق على التبويبات»، وبعدها اشتغل في أي تبويب وارجع هنا واضغط «تحديث النتائج».</div>
     </div>
+    <div class="card" id="logCard">
+      <h2>سجل العينات <span class="sub" id="logCount">—</span></h2>
+      <div class="logbar">
+        <input id="logSearch" placeholder="ابحث: كود / عميل / مشروع / تاريخ" oninput="renderLog()">
+        <select id="logSort" onchange="renderLog()">
+          <option value="new">الأحدث أولاً (تاريخ العينة)</option>
+          <option value="old">الأقدم أولاً (تاريخ العينة)</option>
+          <option value="code">الكود (أ–ي)</option>
+          <option value="saved">وقت الحفظ (الأحدث)</option>
+        </select>
+        <button class="btn primary" onclick="saveCurrentSample()">حفظ العينة الحالية</button>
+        <button class="btn" onclick="exportLog()">تصدير JSON</button>
+        <button class="btn" onclick="document.getElementById('logFile').click()">استيراد JSON</button>
+        <input type="file" id="logFile" accept=".json,application/json" style="display:none" onchange="importLog(this)">
+      </div>
+      <div id="logWrap"></div>
+      <div class="note" id="logNote">كل عينة بتتحفظ بكل قراءاتها (تدرج / أتربيرج / بروكتور) في المتصفح على الجهاز، وتقدر تفتحها وتعدلها في أي وقت.</div>
+    </div>
     <div class="card">
       <h2>التبويبات <span class="sub">كل تبويب هو المنصة الأصلية نفسها</span></h2>
       <div class="note">التبويبات 2 و3 و4 هي نفس منصاتك بالحرف (نفس الملفات ونفس التصميم)، والتصنيف بياخد نتيجته من التدرج وأتربيرج.</div>
