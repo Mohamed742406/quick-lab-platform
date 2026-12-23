@@ -360,6 +360,25 @@ function lhClear(which){
 }
 /* الكليشيه: الهيدر في thead والفوتر في tfoot — كده بيتكرروا على كل صفحة
    من غير ما يغطوا أي بيانات (الجدول بيحجز مساحتهم في كل صفحة). */
+/* سكربت واحد لكل التقارير: لو الكليشيه زوّد صفحة، صغّر محتوى التقرير بس (الهيدر والفوتر بحجمهم)
+   الهدف: نفس عدد صفحات التقرير الأصلي بدون كليشيه — مفيش صفحة زيادة ومفيش فراغ. */
+const LHFIT = "(function(){function fit(){try{"
+ +"var mm=96/25.4;"
+ +"var c=document.querySelector('.lh-content');if(!c)return;"
+ +"var hd=document.querySelector('.lh-head'),ft=document.querySelector('.lh-foot');"
+ +"var hH=hd?hd.offsetHeight:0,fH=ft?ft.offsetHeight:0;"
+ +"var pageH=297*mm-20*mm;"
+ +"var avail=pageH-hH-fH-6*mm;"
+ +"c.style.zoom='';"
+ +"var H=c.scrollHeight;if(!H)return;"
+ +"var natural=Math.max(1,Math.ceil(H/pageH));"
+ +"var withLH=Math.max(1,Math.ceil(H/avail));"
+ +"if(withLH>natural){var z=(natural*avail)/H*0.99;if(z<0.5)z=0.5;c.style.zoom=z;}"
+ +"}catch(e){}}"
+ +"if(document.readyState==='complete'){fit();}else{window.addEventListener('load',fit);}"
+ +"try{fit();}catch(e){}"
+ +"window.addEventListener('beforeprint',fit);})();";
+
 function lhWrap(clone, doc){
   const h=LH.h, f=LH.f;
   if(!h&&!f) return;
@@ -386,7 +405,7 @@ function lhWrap(clone, doc){
 
     const st=mk('style'); st.id='lh-style';
     st.textContent='@media print{@page{size:A4 portrait;margin:10mm}'
-      +'html,body{background:#fff!important;margin:0!important;padding:0!important}'
+      +'html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}'
       +'body *{visibility:visible!important}'
       +'.lh-head{position:fixed;top:0;left:0;right:0;z-index:9}'
       +'.lh-foot{position:fixed;bottom:0;left:0;right:0;z-index:9}'
@@ -399,32 +418,33 @@ function lhWrap(clone, doc){
     if(head) head.appendChild(st); else body.appendChild(st);
 
     const sc=mk('script');
-    sc.textContent="(function(){try{var mm=96/25.4,r=document.getElementById('a4Report');if(!r)return;"
-      +"var avail=297*mm-20*mm-"+((hH?hH+3:0)+(fH?fH+3:0))+"*mm;var hh=r.scrollHeight;"
-      +"if(hh>avail&&hh>0){r.style.zoom=Math.max(0.55,avail/hh);}}catch(e){}})();";
+    sc.textContent=LHFIT;
     body.appendChild(sc);
     return;
   }
 
-  /* باقي التبويبات: جدول بـ thead/tfoot — الهيدر والفوتر يتكرروا في كل صفحة */
-  const table=mk('table'); table.className='lh-wrap';
-  if(h){ const th=mk('thead'), tr=mk('tr'), td=mk('td'); td.appendChild(img(h.src)); tr.appendChild(td); th.appendChild(tr); table.appendChild(th); }
-  if(f){ const tf=mk('tfoot'), tr=mk('tr'), td=mk('td'); td.appendChild(img(f.src)); tr.appendChild(td); tf.appendChild(tr); table.appendChild(tf); }
-  const tbody=mk('tbody'), tr=mk('tr'), td=mk('td');
-  td.className='lh-content';
-  while(body.firstChild) td.appendChild(body.firstChild);
-  tr.appendChild(td); tbody.appendChild(tr); table.appendChild(tbody);
-  body.appendChild(table);
+  /* باقي التبويبات: نفس الطريقة — هيدر وفوتر ثابتين فوق وتحت كل صفحة، والمحتوى بيتصغّر لو زاد */
+  const flow=mk('div'); flow.className='lh-flow';
+  if(h){ const d=mk('div'); d.className='lh-head'; d.appendChild(img(h.src)); flow.appendChild(d); }
+  const content=mk('div'); content.className='lh-content';
+  while(body.firstChild) content.appendChild(body.firstChild);
+  flow.appendChild(content);
+  if(f){ const d=mk('div'); d.className='lh-foot'; d.appendChild(img(f.src)); flow.appendChild(d); }
+  body.appendChild(flow);
 
-  const st2=mk('style'); st2.id='lh-style';
-  st2.textContent='@media print{@page{size:A4 portrait;margin:8mm 10mm}'
-    +'html,body{background:#fff!important}'
-    +'table.lh-wrap{width:100%;border-collapse:collapse}'
-    +'table.lh-wrap>thead>tr>td{padding:0 0 3mm;border:0}'
-    +'table.lh-wrap>tfoot>tr>td{padding:3mm 0 0;border:0}'
-    +'table.lh-wrap>tbody>tr>td{padding:0;border:0;vertical-align:top}'
-    +'.lh-img{width:100%;height:auto;display:block}}';
-  if(head) head.appendChild(st2); else body.appendChild(st2);
+  const st3=mk('style'); st3.id='lh-style';
+  st3.textContent='@media print{@page{size:A4 portrait;margin:10mm}'
+    +'html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}'
+    +'.lh-head{position:fixed;top:0;left:0;right:0;z-index:9}'
+    +'.lh-foot{position:fixed;bottom:0;left:0;right:0;z-index:9}'
+    +'.lh-img{width:100%;height:auto;display:block}'
+    +'.lh-content{padding-top:'+(hH?hH+3:0)+'mm;padding-bottom:'+(fH?fH+3:0)+'mm}'
+    +'}';
+  if(head) head.appendChild(st3); else body.appendChild(st3);
+
+  const sc3=mk('script');
+  sc3.textContent=LHFIT;
+  body.appendChild(sc3);
 }
 function buildPrintHTML(t){
   const f=$(FRAMES[t]?FRAMES[t].el:'f-classification');
@@ -467,8 +487,92 @@ function buildPrintHTML(t){
     if(head) head.insertBefore(base, head.firstChild);
   }catch(e){}
   try{ lhWrap(clone, src); }catch(e){}
-  return '<!doctype html>'+clone.outerHTML;
+  let html='<!doctype html>'+clone.outerHTML;
+  try{ html=qrWrap(html, clone, src, t); }catch(e){}
+  return html;
 }
+
+/* ===== QR + نشر التقرير ===== */
+let LAST_PRINT=null;
+function activeTab(){ const b=document.querySelector('#tabs button.active'); return b?b.dataset.t:'summary'; }
+function formSnapshot(t){
+  const d=docOf(t); const out={};
+  if(!d) return out;
+  d.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{
+    if(el.type==='file'||el.type==='password') return;
+    if(el.type==='checkbox'||el.type==='radio'){ out[el.id]=!!el.checked; return; }
+    out[el.id]=el.value;
+  });
+  return out;
+}
+function printMeta(t){
+  let res={};
+  try{ res=window.__RES||{}; }catch(e){}
+  const trim=o=>{ if(!o) return null; const c={}; Object.keys(o).forEach(k=>{ const v=o[k]; if(v!==null&&v!==undefined&&typeof v!=='object') c[k]=v; }); return c; };
+  return {code:ST.code, client:ST.client, project:ST.project, date:ST.date,
+          style:'تقرير '+t, readings:formSnapshot(t),
+          results:{grad:trim(res.g), att:trim(res.a), proc:trim(res.p), cls:res.cls||null}};
+}
+function qrWrap(html, clone, src, t){
+  if(!window.QLV || !QLV.opts().qr) return html;
+  const fp=QLV.sha256(html);
+  const rec=QLV.recFor(fp);
+  const holder=src.createElement('div');
+  holder.innerHTML=QLV.qrBlock(rec, fp, 20);
+  const block=holder.firstElementChild;
+  const target=clone.querySelector('.lh-content') || clone.querySelector('body');
+  if(target && block) target.appendChild(block);
+  const out='<!doctype html>'+clone.outerHTML;
+  LAST_PRINT={html:out, fp:fp, rec:rec, tab:t, meta:printMeta(t)};
+  return out;
+}
+function toggleQR(){
+  if(!window.QLV) return;
+  const on=!QLV.opts().qr;
+  QLV.setQR(on);
+  flash(on?'QR على التقرير: مفعّل':'QR على التقرير: مقفول');
+  qlStatus();
+}
+function qlStatus(){
+  const el=$('qlState'); if(!el) return;
+  if(!window.QLV){ el.textContent=''; return; }
+  const qrOn=QLV.opts().qr;
+  if(!QLV.cfg().configured){ el.textContent='QR: Firebase مش مضبوط'; return; }
+  if(!QLV.signedIn()){ el.textContent='QR: محتاج دخول المعمل الأول'; return; }
+  const r=QLV.lastRec();
+  el.textContent=(qrOn?'QR على التقرير: مفعّل':'QR على التقرير: مقفول')+' — '+(r?('آخر رقم '+r.id+(r.pub?' (منشور ✓)':'')):'لسه مفيش تقرير منشور');
+}
+async function publishReport(){
+  const t=activeTab();
+  const html=buildPrintHTML(t);
+  if(!html||!LAST_PRINT){ flash('مفيش تقرير يتنشر'); return; }
+  if(!window.QLV || !QLV.cfg().configured){ flash('Firebase مش مضبوط'); return; }
+  if(!QLV.signedIn()){ openAuth(); return; }
+  flash('بيتنشر...');
+  try{
+    const r=await QLV.publish(LAST_PRINT);
+    flash((r==='exists'?'التقرير منشور بالفعل ✓ ':'اتنشر ✓ ')+LAST_PRINT.rec.id);
+  }catch(e){
+    const m=String(e&&e.message||e);
+    if(m==='not-signed-in'){ openAuth(); return; }
+    flash(m==='too-large'?'التقرير كبير أوي على النشر':('النشر فشل — '+m));
+  }
+  qlStatus();
+}
+function openAuth(){ const m=$('authModal'); if(!m) return; const s=$('authState'); if(s) s.textContent = (window.QLV&&QLV.signedIn())?('داخل باسم '+QLV.authEmail()):'مش داخل'; m.classList.add('on'); }
+function closeAuth(){ const m=$('authModal'); if(m) m.classList.remove('on'); }
+async function authEmailDo(){
+  const e=($('authEmail')||{}).value||'', p=($('authPass')||{}).value||'';
+  const st=$('authState'); if(st) st.textContent='بيدخل...';
+  try{ const em=await QLV.signInEmail(e.trim(),p); if(st) st.textContent='داخل باسم '+em; if($('authPass')) $('authPass').value=''; qlStatus(); setTimeout(closeAuth,900); }
+  catch(err){ if(st) st.textContent='الدخول فشل — راجع الإيميل والباسورد'; }
+}
+async function authGoogleDo(){
+  const st=$('authState'); if(st) st.textContent='بيفتح جوجل...';
+  try{ const em=await QLV.signInGoogle(); if(st) st.textContent='داخل باسم '+em; qlStatus(); setTimeout(closeAuth,900); }
+  catch(err){ if(st) st.textContent='دخول جوجل ما تمش — جرّب الإيميل والباسورد'; }
+}
+function authOut(){ if(window.QLV) QLV.signOut(); const st=$('authState'); if(st) st.textContent='مش داخل'; qlStatus(); }
 function buildPrintWindow(t){
   const html=buildPrintHTML(t);
   if(!html) return null;
@@ -906,6 +1010,7 @@ function hideInnerLogs(t,doc){
   toggleBar(isMobile ? (barPref==='0'?false:true) : (barPref==='1'));
   updateMini();
   renderLog();
+  try{ qlStatus(); }catch(e){}
   const h=(location.hash||'').replace('#','');
   if(h&&['summary','gradation','atterberg','proctor','classification','log'].indexOf(h)>=0) show(h);
   const frames=['f-gradation','f-atterberg','f-proctor','f-classification'];

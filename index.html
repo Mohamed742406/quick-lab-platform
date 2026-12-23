@@ -36,6 +36,8 @@
     <button onclick="refreshResults()">تحديث النتائج</button>
     <button onclick="printTab()">طباعة التبويب</button>
     <button onclick="openLH()">كليشيه المختبر</button>
+    <button class="primary" onclick="publishReport()">نشر التقرير</button>
+    <button onclick="openAuth()">دخول المعمل</button>
   </div>
   <button class="barToggle" id="barToggle" onclick="toggleBar()">▾ إخفاء البيانات</button>
 </header>
@@ -82,6 +84,16 @@
       <div class="lhstatus" id="lhStatus">—</div>
       <div class="note">ارفع صورة الهيدر وصورة الفوتر مرة واحدة، وهتظهر في كل صفحة من أي تقرير تطبعه (التدرج / أتربيرج / البروكتور / التصنيف / الملخص).</div>
       <div style="margin-top:8px"><button class="btn primary" onclick="openLH()">كليشيه المختبر — رفع وتغيير</button></div>
+    </div>
+    <div class="card">
+      <h2>نشر التقرير و QR التحقق <span class="sub">كل تقرير مطبوع عليه QR يفتح نسخة أصلية للتحقق</span></h2>
+      <div class="lhstatus" id="qlState">—</div>
+      <div class="note">اضغط «نشر التقرير» بعد ما تخلص القراءات: بيتحفظ التقرير كامل في السجل السحابي، والـ QR اللي بيطلع على الورقة بيفتح صفحة تحقق من غير أي تسجيل دخول — فيها نتائجك وشريط «أصلي ومطابق» ورقم التقرير وتاريخه. لو التقرير اتعدّل بعد النشر، الصفحة بتقول إن فيه نسخة أحدث والورقة مش مطابقة.</div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" onclick="publishReport()">نشر التقرير</button>
+        <button class="btn" onclick="openAuth()">دخول المعمل</button>
+        <button class="btn" onclick="toggleQR()">تشغيل / إيقاف QR على التقرير</button>
+      </div>
     </div>
   </section>
 
@@ -161,6 +173,25 @@
   </div>
 </div>
 
+<div class="modal" id="authModal" onclick="if(event.target===this)closeAuth()">
+  <div class="modalBox" style="max-width:460px">
+    <div class="mh"><h3>دخول المعمل</h3><button class="btn" onclick="closeAuth()">إغلاق</button></div>
+    <div class="note">الدخول ده لنشر التقارير بس. اللي بيمسح الـ QR مش محتاج أي حساب.</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <input id="authEmail" type="email" placeholder="إيميل المعمل" dir="ltr" style="padding:8px;border:1px solid #bbb;border-radius:8px;font-family:inherit">
+      <input id="authPass" type="password" placeholder="الباسورد" dir="ltr" style="padding:8px;border:1px solid #bbb;border-radius:8px;font-family:inherit">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" onclick="authEmailDo()">دخول</button>
+        <button class="btn" onclick="authGoogleDo()">دخول بجوجل</button>
+        <button class="btn danger" onclick="authOut()">خروج</button>
+      </div>
+      <div class="lhstatus" id="authState">مش داخل</div>
+    </div>
+  </div>
+</div>
+<script src="fbconfig.js"></script>
+<script src="assets/qrcode.js"></script>
+<script src="assets/qlver.js"></script>
 <script src="shell.js"></script>
 </body>
 </html>
