@@ -660,7 +660,7 @@ function renderLog(){
   const total=logRead().length;
   if($('logCount')) $('logCount').textContent=total?((q?(arr.length+' من '+total):total)+' عينة'):'فاضي';
   if(!arr.length){
-    wrap.innerHTML='<div class="note">'+(q?'مفيش نتايج للبحث ده.':'مفيش عينات محفوظة لسه — املأ بيانات العينة فوق واضغط «حفظ العينة الحالية».')+'</div>';
+    wrap.innerHTML='<div class="note">'+(q?'مفيش نتايج للبحث ده.':'مفيش عينات محفوظة لسه — املأ بيانات العينة فوق، وبعد ما تسجل القراءات اضغط «حفظ في السجل» في شريط أي تبويب.')+'</div>';
     return;
   }
   const rows=arr.map(s=>{
