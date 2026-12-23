@@ -620,6 +620,8 @@ function openSample(id){
   recalcAll();
   show('summary');
   setTimeout(()=>{ refreshResults(); },350);
+  /* العينة المفتوحة من السجل محفوظة أصلاً — العلامة تقول كده بدل «فيه تغييرات» */
+  setTimeout(()=>{ document.querySelectorAll('.savemark').forEach(m=>{ m.textContent='✔ العينة '+s.code+' محفوظة في السجل'; m.classList.add('ok'); }); },600);
   flash('فتحت العينة '+s.code);
 }
 function duplicateSample(id){
