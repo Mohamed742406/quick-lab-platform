@@ -3,319 +3,63 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>منصة القصبي — اختبارات صلاحية التربة (السريعة)</title>
-<link rel="stylesheet" href="style.css">
+<title>منصة القصبي — اختبارات صلاحية التربة</title>
+<link rel="stylesheet" href="shell.css">
 </head>
-<body class="theme-light">
+<body>
 
-<!-- ═══════════ شريط التطبيق ═══════════ -->
-<header class="appbar">
+<header class="bar">
   <div class="brand">
-    <div class="logo">القصبي</div>
+    <div class="lg">القصبي</div>
     <div>
-      <h1>اختبارات صلاحية التربة — المنصة السريعة</h1>
-      <p>التدرج D6913 · أتربيرج D4318 · البروكتور D1557/D698 — بكود عينة واحد</p>
+      <h1>اختبارات صلاحية التربة — منصة واحدة</h1>
+      
     </div>
   </div>
-  <div class="tools">
-    <button class="iconbtn" id="btnTheme" onclick="cycleTheme()">نهاري</button>
-    <button class="iconbtn" onclick="openHelp()">طريقة الاستخدام</button>
-    <button class="iconbtn" onclick="printTab()">طباعة</button>
+  <div class="mini" id="mini"><b id="miniCode">—</b><span id="miniMeta"></span></div>
+  <div class="fields">
+    <div class="fld"><label>كود العينة</label><input id="code" placeholder="S-001" oninput="onCode()"></div>
+    <div class="fld"><label>المشروع</label><input id="proj" oninput="onMeta()"></div>
+    <div class="fld"><label>العميل</label><input id="client" oninput="onMeta()"></div>
+    <div class="fld"><label>التاريخ</label><input id="date" type="date" oninput="onMeta()"></div>
   </div>
+  <div class="acts">
+    <button onclick="applyToAll()">تطبيق على التبويبات</button>
+    <button onclick="syncChain()">مزامنة بين التبويبات</button>
+    <button onclick="refreshResults()">تحديث النتائج</button>
+    <button onclick="printTab()">طباعة التبويب</button>
+  </div>
+  <button class="barToggle" id="barToggle" onclick="toggleBar()">▾ إخفاء البيانات</button>
 </header>
 
-<!-- ═══════════ شريط العينة المشترك ═══════════ -->
-<section class="samplebar">
-  <div class="sb-head">
-    <b>العينة المشتركة</b>
-    <span class="hint">كود واحد يربط التبويبات كلها — التدرج يغذي البروكتور والتصنيف، وأتربيرج يكمّل التصنيف</span>
-  </div>
-  <div class="sb-grid">
-    <div class="f code"><label>كود العينة *</label><input id="fCode" placeholder="S-001" oninput="onCodeChange()"></div>
-    <div class="f"><label>المشروع</label><input id="fProject" oninput="onMeta()"></div>
-    <div class="f"><label>العميل</label><input id="fClient" oninput="onMeta()"></div>
-    <div class="f"><label>الموقع</label><input id="fSite" oninput="onMeta()"></div>
-    <div class="f"><label>التاريخ</label><input id="fDate" type="date" oninput="onMeta()"></div>
-    <div class="f"><label>وصف العينة</label><input id="fDesc" placeholder="رمل / تربة ردم / أساس" oninput="onMeta()"></div>
-  </div>
-  <div class="sb-actions">
-    <button class="btn primary sm" onclick="saveSample()">حفظ العينة</button>
-    <select class="btn sm" id="selSamples" style="min-width:150px" onchange="openSample(this.value)">
-      <option value="">— عينة محفوظة —</option>
-    </select>
-    <button class="btn sm" onclick="newSample()">+ عينة جديدة</button>
-    <span class="pill" id="saveState">غير محفوظة</span>
-  </div>
-</section>
-
-<!-- ═══════════ التبويبات ═══════════ -->
-<nav class="tabs">
-  <button class="tab active" data-tab="sample" onclick="showTab('sample')"><span class="n">1</span> العينة والملخص</button>
-  <button class="tab" data-tab="grad" onclick="showTab('grad')"><span class="n">2</span> التدرج D6913</button>
-  <button class="tab" data-tab="att" onclick="showTab('att')"><span class="n">3</span> أتربيرج D4318</button>
-  <button class="tab" data-tab="proc" onclick="showTab('proc')"><span class="n">4</span> البروكتور D1557</button>
-  <button class="tab" data-tab="class" onclick="showTab('class')"><span class="n">5</span> التصنيف</button>
+<nav class="tabs" id="tabs">
+  <button data-t="summary" class="active" onclick="show('summary')">1 · العينة والملخص</button>
+  <button data-t="gradation" onclick="show('gradation')">2 · التدرج D6913</button>
+  <button data-t="atterberg" onclick="show('atterberg')">3 · أتربيرج D4318</button>
+  <button data-t="proctor" onclick="show('proctor')">4 · البروكتور D1557/D698</button>
+  <button data-t="classification" onclick="show('classification')">5 · التصنيف</button>
 </nav>
 
 <main>
-<!-- ═══════════ 1) العينة والملخص ═══════════ -->
-<section class="panel active" id="tab-sample">
-  <div class="card">
-    <h2>ملخص العينة <span class="sub" id="sumCode">—</span></h2>
-    <div id="sumMeta" class="summeta">—</div>
-    <div id="sumTabs" class="sumtabs"></div>
-    <div class="note" id="sumNote">لسه مفيش بيانات — افتح تبويب التدرج وابدأ.</div>
-  </div>
+  <section class="pane active" id="p-summary">
+    <div class="card">
+      <h2>ملخص العينة <span class="sub" id="sumCode">—</span></h2>
+      <div class="meta" id="sumMeta">—</div>
+      <div id="sumRows"></div>
+      <div class="note" id="sumNote">اكتب كود العينة فوق واضغط «تطبيق على التبويبات»، وبعدها اشتغل في أي تبويب وارجع هنا واضغط «تحديث النتائج».</div>
+    </div>
+    <div class="card">
+      <h2>التبويبات <span class="sub">كل تبويب هو المنصة الأصلية نفسها</span></h2>
+      <div class="note">التبويبات 2 و3 و4 هي نفس منصاتك بالحرف (نفس الملفات ونفس التصميم)، والتصنيف بياخد نتيجته من التدرج وأتربيرج.</div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h2>جدول العينة <span class="sub">كل عينة بكودها — افتح أي عينة بكودها</span></h2>
-    <div class="scrollhint">اسحب الجدول أفقيًا لرؤية باقي الأعمدة</div><div class="tscroll logtable">
-      <table class="log" id="logTable">
-        <thead><tr>
-          <th>الكود</th><th>التاريخ</th><th>الوصف</th><th>%ناعم</th><th>LL</th><th>PI</th>
-          <th>التصنيف</th><th>MDD</th><th>OMC</th><th>أوامر</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <div id="logCards" class="logcards"></div>
-    <div class="actions">
-      <button class="btn" onclick="exportAll()">تصدير كل العينات (JSON)</button>
-      <button class="btn" onclick="document.getElementById('impAll').click()">استيراد</button>
-      <input type="file" id="impAll" accept=".json" style="display:none" onchange="importAll(this)">
-      <button class="btn" onclick="printTab()">طباعة ملخص العينة</button>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════ 2) التدرج ═══════════ -->
-<section class="panel" id="tab-grad">
-  <div class="card">
-    <h2>بيانات التدرج — ASTM D6913 <span class="sub">نخل مركب / نخل مباشر</span></h2>
-    <div class="grid">
-      <div class="f"><label>طريقة الإدخال</label>
-        <select id="gMode" onchange="onGradMode()">
-          <option value="single">عينة واحدة (نخل مباشر)</option>
-          <option value="double">فصلين (خشن + ناعم)</option>
-        </select>
-      </div>
-      <div class="f"><label>الوزن الجاف الكلي (g)</label><input id="gMass" inputmode="decimal" oninput="calcGrad()"></div>
-      <div class="f" id="fEntryMode"><label>نوع المحجوز</label>
-        <select id="gEntry" onchange="calcGrad()">
-          <option value="partial">محجوز جزئي</option>
-          <option value="cum">محجوز تراكمي</option>
-        </select>
-      </div>
-      <div class="f" id="fSep1" style="display:none"><label>منخل الفصل (الخشن)</label>
-        <select id="gSep1" onchange="onSepChange()"></select>
-      </div>
-      <div class="f" id="fCoarseMass" style="display:none"><label>وزن الجزء الخشن المحجوز (g)</label><input id="gCoarseMass" inputmode="decimal" oninput="calcGrad()"></div>
-      <div class="f" id="fFineMass" style="display:none"><label>وزن الجزء الناعم المار (g)</label><input id="gFineMass" inputmode="decimal" oninput="calcGrad()"></div>
-      <div class="f"><label>الغسيل / فاقد No.200 (g)</label><input id="gWash" inputmode="decimal" oninput="calcGrad()"></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>جدول المناخل <span class="sub">الوزن المحجوز على كل منخل (g)</span></h2>
-    <div class="scrollhint">اسحب الجدول أفقيًا لرؤية باقي الأعمدة</div><div class="tscroll">
-      <table class="t" id="sieveTable">
-        <thead><tr>
-          <th style="width:22%">المنخل</th><th>المقاس (mm)</th><th>المحجوز (g)</th>
-          <th class="calc">المحجوز التراكمي (g)</th><th class="calc">% المار</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <div class="actions">
-      <button class="btn primary" onclick="calcGrad()">حساب</button>
-      <button class="btn" onclick="resetGrad()">تصفير</button>
-      <button class="btn" onclick="demoGrad()">مثال تجريبي</button>
-      <button class="btn" onclick="exportTab('grad')">تصدير</button>
-      <button class="btn" onclick="document.getElementById('impGrad').click()">استيراد</button>
-      <input type="file" id="impGrad" accept=".json" style="display:none" onchange="importTab(this,'grad')">
-      <button class="btn blue" onclick="printTab()">تقرير التدرج</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>النتائج <span class="sub" id="gMassCheck"></span></h2>
-    <div class="kpis" id="gradKpis"></div>
-    <div class="chartbox" id="gradChart"><div class="chart-empty">أدخل الأوزان واضغط حساب لعرض منحنى التدرج</div></div>
-  </div>
-
-  <div class="card">
-    <h2>الربط بالبروكتور والتصنيف</h2>
-    <div class="chain" id="gradChain">—</div>
-    <div class="actions">
-      <button class="btn gold" onclick="pushToProctor()">حفظ نسب الخشن والناعم للبروكتور</button>
-    </div>
-    <div class="note">بيتحفظ: نسبة المحجوز على منخل <b>¾"</b> (الخشن) ونسبة المار No.200 (الناعم) والتصنيف — والبروكتور يسحبهم لوحده ويحسب التصحيح.</div>
-  </div>
-</section>
-
-<!-- ═══════════ 3) أتربيرج ═══════════ -->
-<section class="panel" id="tab-att">
-  <div class="card">
-    <h2>حد السيولة — ASTM D4318 <span class="sub">منحنى السيولة (عدد الضربات ← المحتوى المائي)</span></h2>
-    <div class="scrollhint">اسحب الجدول أفقيًا لرؤية باقي الأعمدة</div><div class="tscroll">
-      <table class="t" id="llTable">
-        <thead><tr><th>القراءة</th><th>عدد الضربات N</th><th>المحتوى المائي %</th><th>حذف</th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <div class="actions">
-      <button class="btn sm" onclick="addLL()">+ قراءة</button>
-      <button class="btn sm" onclick="removeLL()">حذف</button>
-    </div>
-    <div class="grid" style="margin-top:6px">
-      <div class="f"><label>حد السيولة LL (عند 25 ضربة)</label><input id="llOut" readonly></div>
-      <div class="f"><label>مؤشر السيولة FI (ميل المنحنى)</label><input id="fiOut" readonly></div>
-      <div class="f"><label>عدد القراءات المستخدمة</label><input id="llCount" readonly></div>
-    </div>
-    <div class="chartbox" id="llChart"><div class="chart-empty">أدخل قراءتين على الأقل لعرض منحنى السيولة</div></div>
-  </div>
-
-  <div class="card">
-    <h2>حد اللدونة ومعامل اللدونة <span class="sub">PL · PI</span></h2>
-    <div class="grid">
-      <div class="f"><label>PL — قراءة 1 (%)</label><input id="pl1" inputmode="decimal" oninput="calcAtt()"></div>
-      <div class="f"><label>PL — قراءة 2 (%)</label><input id="pl2" inputmode="decimal" oninput="calcAtt()"></div>
-      <div class="f"><label>PL المتوسط (%)</label><input id="plOut" readonly></div>
-      <div class="f"><label>PI = LL − PL</label><input id="piOut" readonly></div>
-      <div class="f"><label>خط A عند LL ده (PI)</label><input id="alineOut" readonly></div>
-      <div class="f"><label>الوضع</label><input id="sideOut" readonly></div>
-    </div>
-    <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px">
-      <input type="checkbox" id="isNP" onchange="calcAtt()" style="width:16px;height:16px"> العينة غير لدنة (NP)
-    </label>
-    <div class="actions">
-      <button class="btn primary" onclick="calcAtt()">حساب</button>
-      <button class="btn" onclick="resetAtt()">تصفير</button>
-      <button class="btn" onclick="demoAtt()">مثال تجريبي</button>
-      <button class="btn" onclick="exportTab('att')">تصدير</button>
-      <button class="btn" onclick="document.getElementById('impAtt').click()">استيراد</button>
-      <input type="file" id="impAtt" accept=".json" style="display:none" onchange="importTab(this,'att')">
-      <button class="btn blue" onclick="printTab()">تقرير أتربيرج</button>
-    </div>
-    <div class="note" id="attNote">حد السيولة واللدونة بيتغذى منهم التصنيف تلقائي — لو العينة NP يتصنف على أساس التدرج بس.</div>
-  </div>
-</section>
-
-<!-- ═══════════ 4) البروكتور ═══════════ -->
-<section class="panel" id="tab-proc">
-  <div class="card">
-    <h2>بيانات الدمك — ASTM D1557 / D698</h2>
-    <div class="grid">
-      <div class="f"><label>الطريقة</label>
-        <select id="pMethod" onchange="onProcMethod()">
-          <option value="1557A">D1557 — A (قالب 4" · 5 طبقات · 25 ضربة)</option>
-          <option value="1557B">D1557 — B (قالب 6" · 5 طبقات · 56 ضربة)</option>
-          <option value="1557C">D1557 — C (قالب 4" · 5 طبقات · 56 ضربة)</option>
-          <option value="698A">D698 — A (قالب 4" · 3 طبقات · 25 ضربة)</option>
-          <option value="698B">D698 — B (قالب 6" · 3 طبقات · 56 ضربة)</option>
-        </select>
-      </div>
-      <div class="f"><label>حجم القالب (cm³)</label><input id="pVol" inputmode="decimal" oninput="calcProc()"></div>
-      <div class="f"><label>وزن القالب الفارغ (g)</label><input id="pEmpty" inputmode="decimal" oninput="calcProc()"></div>
-      <div class="f"><label>Gs للتربة</label><input id="pGs" inputmode="decimal" oninput="calcProc()"></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>نقاط الدمك <span class="sub">وزن القالب+التربة · أوزان العلبة للرطوبة</span></h2>
-    <div class="scrollhint">اسحب الجدول أفقيًا لرؤية باقي الأعمدة</div><div class="tscroll">
-      <table class="t" id="procTable">
-        <thead><tr>
-          <th>نقطة</th><th>قالب+تربة (g)</th><th>علبة+رطب (g)</th><th>علبة+جاف (g)</th><th>العلبة (g)</th>
-          <th class="calc">الرطوبة %</th><th class="calc">كثافة رطبة</th><th class="calc">كثافة جافة</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <div class="actions">
-      <button class="btn sm" onclick="addProcPoint()">+ نقطة</button>
-      <button class="btn sm" onclick="removeProcPoint()">حذف</button>
-      <button class="btn primary" onclick="calcProc()">حساب</button>
-      <button class="btn" onclick="resetProc()">تصفير</button>
-      <button class="btn" onclick="demoProc()">مثال تجريبي</button>
-      <button class="btn" onclick="exportTab('proc')">تصدير</button>
-      <button class="btn" onclick="document.getElementById('impProc').click()">استيراد</button>
-      <input type="file" id="impProc" accept=".json" style="display:none" onchange="importTab(this,'proc')">
-      <button class="btn blue" onclick="printTab()">تقرير البروكتور</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>النتائج <span class="sub" id="procUnits">g/cm³</span></h2>
-    <div class="kpis" id="procKpis"></div>
-    <div class="chartbox" id="procChart"><div class="chart-empty">أدخل نقاط الدمك لعرض المنحنى</div></div>
-  </div>
-
-  <div class="card">
-    <h2>تصحيح الحبيبات الزائدة — D4718 <span class="sub">مسحوب من التدرج تلقائي</span></h2>
-    <div class="grid">
-      <div class="f"><label>% المحجوز على ¾" (Pc)</label><input id="pPc" inputmode="decimal" oninput="calcProc()"></div>
-      <div class="f"><label>% المار No.200 (Pf)</label><input id="pPf" readonly></div>
-      <div class="f"><label>Gs للحبيبات الزائدة (Gm)</label><input id="pGm" inputmode="decimal" oninput="calcProc()"></div>
-      <div class="f"><label>امتصاص الحبيبات الزائدة (wc %)</label><input id="pWc" inputmode="decimal" oninput="calcProc()"></div>
-      <div class="f"><label>PI (من أتربيرج)</label><input id="pPi" readonly></div>
-    </div>
-    <div class="actions">
-      <button class="btn gold" onclick="pullFromGrad()">اسحب من التدرج الآن</button>
-    </div>
-    <div class="note" id="procCorrNote">التصحيح بيشتغل لما Pc أكبر من صفر — الكثافة الجافة المصححة والرطوبة المثلى المصححة بيطلعوا جنب النتائج.</div>
-  </div>
-</section>
-
-<!-- ═══════════ 5) التصنيف ═══════════ -->
-<section class="panel" id="tab-class">
-  <div class="card">
-    <h2>التصنيف <span class="sub">بيتغذى من التدرج + أتربيرج</span></h2>
-    <div class="grid two">
-      <div class="clsbox">
-        <div class="badge uscs" id="uscsBadge">—</div>
-        <div class="clsname" id="uscsName">—</div>
-        <div class="note" id="uscsDetail">—</div>
-      </div>
-      <div class="clsbox">
-        <div class="badge aashto" id="aashtoBadge">—</div>
-        <div class="clsname" id="aashtoName">—</div>
-        <div class="note" id="aashtoDetail">—</div>
-      </div>
-    </div>
-    <div class="chartbox" id="plastChart"><div class="chart-empty">مخطط اللدونة يظهر بعد حساب التدرج وأتربيرج</div></div>
-  </div>
-  <div class="card">
-    <h2>الأرقام الداخلة في التصنيف</h2>
-    <div class="kpis" id="classKpis"></div>
-    <div class="actions">
-      <button class="btn" onclick="exportTab('class')">تصدير</button>
-      <button class="btn blue" onclick="printTab()">تقرير التصنيف</button>
-    </div>
-  </div>
-</section>
+  <section class="pane" id="p-gradation"><iframe id="f-gradation" src="platforms/gradation/index.html" title="التدرج D6913"></iframe></section>
+  <section class="pane" id="p-atterberg"><iframe id="f-atterberg" src="platforms/atterberg/index.html" title="أتربيرج D4318"></iframe></section>
+  <section class="pane" id="p-proctor"><iframe id="f-proctor" src="platforms/proctor/index.html" title="البروكتور D1557/D698"></iframe></section>
+  <section class="pane" id="p-classification"><iframe id="f-classification" src="platforms/classification/index.html" title="التصنيف"></iframe></section>
 </main>
 
-<div id="helpModal" style="display:none;position:fixed;inset:0;background:rgba(10,18,30,.55);z-index:80;padding:16px;overflow:auto">
-  <div style="max-width:640px;margin:24px auto;background:var(--card);border-radius:14px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <b style="font-size:14px;color:var(--brand2)">طريقة الاستخدام</b>
-      <button class="btn sm" onclick="closeHelp()">إغلاق</button>
-    </div>
-    <div style="font-size:12.5px;line-height:1.8">
-      <p><b>1. كود العينة:</b> اكتب الكود فوق مرة واحدة — هو اللي بيربط التبويبات كلها. زر «حفظ العينة» بيحفظ كل حاجة تحت الكود ده، و«عينة محفوظة» بتفتح أي عينة قديمة بكودها.</p>
-      <p><b>2. التدرج D6913:</b> اختار «عينة واحدة» لو نخلت العينة كلها، أو «فصلين» لو قسمت العينة على منخل فصل (¾" أو غيره). اكتب الوزن الجاهز لكل منخل واضغط حساب. البرنامج بيطلع التراكمي ونسبة المار و D10/D30/D60 و Cu و Cc ونسب الحصى والرمل والناعم.</p>
-      <p><b>3. أتربيرج D4318:</b> اكتب قراءات حد السيولة (عدد الضربات + المحتوى المائي) — منحنى السيولة بيرسم لوحده و LL بيطلع عند 25 ضربة. بعدها حد اللدونة من قراءتين، و PI = LL − PL. لو العينة غير لدنة اختر NP.</p>
-      <p><b>4. البروكتور D1557/D698:</b> اختار الطريقة وحجم القالب، واكتب وزن القالب+التربة وأوزان العلبة لكل نقطة. الكثافة الجافة والرطوبة بيتحسبوا لوحدهم، والمنحنى بيطلع أقصى كثافة جافة والرطوبة المثلى. لو فيه حبيبات زائدة على ¾" اضغط «اسحب من التدرج» فيتكتب Pc لوحده ويتحسب التصحيح D4718.</p>
-      <p><b>5. التصنيف:</b> بيتغذى لوحده من التدرج وأتربيرج — USCS (D2487) و AASHTO (M 145) مع GI، ومخطط اللدونة.</p>
-      <p><b>الأزرار:</b> كل تبويب فيه تصفير · مثال تجريبي · تصدير · استيراد (JSON) · تقرير للطباعة على A4. والثيم بيتغير من فوق (نهاري / ليلي / رملي).</p>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════ منطقة الطباعة ═══════════ -->
-<div id="printArea"></div>
-
-<script src="app.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>
