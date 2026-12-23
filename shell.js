@@ -8,10 +8,13 @@ const BRIDGE='qlp_bridge_v1';
 let ST={code:'',project:'',client:'',date:''};
 
 const FRAMES={
-  gradation:{el:'f-gradation',code:['sampleNo'],proj:['projectName'],client:['clientName'],date:['sampleDate']},
-  atterberg:{el:'f-atterberg',code:['sampleId'],proj:['projName'],client:['clientName'],date:['sampleDate']},
+  gradation:{el:'f-gradation',code:['sampleNo'],proj:['projectName'],client:['clientName'],
+             date:['sampleDate','testDate']},
+  atterberg:{el:'f-atterberg',code:['sampleId'],proj:['projName'],client:['clientName'],
+             date:['sampleDate','testDate']},
   proctor:{el:'f-proctor',code:['sampleNo1557','sampleNo698'],proj:['projectName1557','projectName698'],
-           client:['clientName1557','clientName698'],date:['testDate1557','testDate698']}
+           client:['clientName1557','clientName698'],
+           date:['testDate1557','testDate698','dateReceived1557','dateReceived698']}
 };
 
 const $=id=>document.getElementById(id);
@@ -31,7 +34,7 @@ function setField(doc,ids,val){
   });
   return n;
 }
-function applyToAll(){
+function applyToAll(quiet){
   ST={code:$('code').value.trim(),project:$('proj').value.trim(),client:$('client').value.trim(),date:$('date').value};
   localStorage.setItem(LS,JSON.stringify(ST));
   Object.keys(FRAMES).forEach(k=>{
@@ -43,10 +46,10 @@ function applyToAll(){
   });
   renderSummary();
   updateMini();
-  flash('الكود وبيانات العينة اتكتبوا في التبويبات');
+  if(!quiet) flash('الكود وبيانات العينة اتكتبوا في التبويبات');
 }
-function onCode(){ ST.code=$('code').value.trim(); applyToAll(); }
-function onMeta(){ applyToAll(); }
+function onCode(){ ST.code=$('code').value.trim(); clearMarks(); applyToAll(); }
+function onMeta(){ clearMarks(); applyToAll(); }
 
 /* ── طي/فتح شريط بيانات العينة ── */
 function updateMini(){
@@ -127,6 +130,14 @@ function readGradation(){
   if(!isFinite(out.cu)&&isFinite(out.d10)&&out.d10>0&&isFinite(out.d60)) out.cu=out.d60/out.d10;
   if(!isFinite(out.cc)&&isFinite(out.d10)&&out.d10>0&&isFinite(out.d30)&&isFinite(out.d60)&&out.d60>0) out.cc=(out.d30*out.d30)/(out.d60*out.d10);
   /* 3) التصنيف: بنستخدم دوال المنصة نفسها (D2487 / M145) — نفس النتيجة في أي وضع */
+  const cls=sel=>{
+    const el=d.querySelector(sel);
+    if(!el) return {sym:'',name:''};
+    const b=el.querySelector('.class-badge'), n=el.querySelector('.class-name');
+    if(b) return {sym:(b.textContent||'').trim(), name:n?(n.textContent||'').trim():''};
+    const t=(el.textContent||'').trim();
+    return {sym:'', name:t};
+  };
   const valOf=ids=>{ for(const id of ids){ const e=d.getElementById(id); if(!e) continue; const v=numOf(e.value!==undefined?e.value:e.textContent); if(isFinite(v)) return v; } return NaN; };
   const ll=valOf(['ll','ss_ll']), pl=valOf(['pl','ss_pl']);
   out.ll=ll; out.pl=pl;
@@ -246,9 +257,14 @@ function fmt(n,d){ return (typeof n==='number'&&isFinite(n)?Number(n).toFixed(d)
 
 function show(t){
   document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    const on=(b.dataset.t===t);
+    b.classList.toggle('active',on);
+    if(on && b.scrollIntoView) { try{ b.scrollIntoView({inline:'center',block:'nearest'}); }catch(e){} }
+  });
   const pane=$('p-'+t); if(pane) pane.classList.add('active');
-  if(t!=='summary') setTimeout(refreshResults,150);
+  if(t==='log'){ renderLog(); }
+  if(t!=='summary' && t!=='log') setTimeout(refreshResults,150);
 }
 /* ── الطباعة ──
    Chrome بيعمل print() على الصفحة الأم لو اتنادت من iframe، فالطباعة بتتم
@@ -417,7 +433,7 @@ function pack(str){
 function unpack(s){ if(!s) return ''; return s[0]==='z'?lzwDec(s.slice(1)):s.slice(1); }
 
 /* ── خط الأساس (حالة المنصات الافتراضية) — بيتخزن مرة واحدة ── */
-const BASE_KEY='qlp_base_v1';
+const BASE_KEY='qlp_base_v2';
 let BASE={};
 function baseOf(t){
   if(BASE[t]!=null) return BASE[t];
@@ -429,6 +445,24 @@ function baseOf(t){
   }
   BASE[t]=store[t];
   return BASE[t];
+}
+/* رجّع كل حقول المنصة لقيمها الافتراضية اللي في HTML نفسه.
+   (applyForm(base) مش كفاية لأنه مش بيمسح الحقول اللي افتراضيها فاضي) */
+function resetForm(t){
+  const d=docOf(t); if(!d) return 0;
+  let n=0;
+  d.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{
+    if(el.type==='file') return;
+    try{
+      if(el.type==='checkbox'||el.type==='radio'){ el.checked=el.defaultChecked; }
+      else if(el.tagName==='SELECT'){ const o=[...el.options].find(o=>o.defaultSelected)||el.options[0]; el.value=o?o.value:''; }
+      else { el.value=(el.defaultValue!==undefined?el.defaultValue:''); }
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+      n++;
+    }catch(e){}
+  });
+  return n;
 }
 function diffForm(t){
   const cur=captureForm(t), base=baseOf(t);
@@ -462,14 +496,51 @@ function recalcAll(){
   }catch(e){}
 }
 function currentStatus(){
-  const g=readGradation(), a=readAtterberg(), p=readProctor();
+  let g=null,a=null,p=null;
+  try{ g=readGradation(); }catch(e){}
+  try{ a=readAtterberg(); }catch(e){}
+  try{ p=readProctor(); }catch(e){}
   return {g:(g&&isFinite(g.p200))?1:0, a:(a&&isFinite(a.ll))?1:0, p:(p&&isFinite(p.mdd))?1:0, c:(g&&g.uscs&&g.uscs!=='—')?1:0};
+}
+/* ── علامة الحفظ الظاهرة في شريط كل تبويب ── */
+function stampNow(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function setMarks(code){
+  const t=stampNow();
+  document.querySelectorAll('.savemark').forEach(m=>{
+    m.textContent='✔ اتحفظت في السجل '+t+' · '+code;
+    m.classList.add('ok');
+  });
+}
+function clearMarks(){
+  document.querySelectorAll('.savemark').forEach(m=>{
+    m.textContent='— فيه تغييرات مش محفوظة';
+    m.classList.remove('ok');
+  });
+}
+function wireMarks(doc){
+  if(!doc||doc.__qlpMarks) return;
+  doc.__qlpMarks=1;
+  doc.addEventListener('input',clearMarks,true);
+  doc.addEventListener('change',clearMarks,true);
+}
+function newSample(){
+  if(!confirm('عينة جديدة؟ قراءات التبويبات الحالية هتتفرغ (العينات المحفوظة في السجل مش هتتأثر).')) return;
+  ['gradation','atterberg','proctor'].forEach(t=>{ try{ resetForm(t); }catch(e){} });
+  $('code').value=''; ST.code='';
+  try{ localStorage.setItem(LS,JSON.stringify(ST)); }catch(e){}
+  clearMarks();
+  try{ applyToAll(); recalcAll(); }catch(e){}
+  show('summary'); refreshResults();
+  flash('جاهز لعينة جديدة — اكتب الكود وابدأ القراءات');
+}
+function saveFromTab(t){
+  saveCurrentSample();
 }
 function saveCurrentSample(){
   const code=$('code').value.trim();
   if(!code){ flash('اكتب كود العينة الأول'); $('code').focus(); return; }
-  applyToAll();
-  recalcAll();
+  try{ applyToAll(); }catch(e){}
+  try{ recalcAll(); }catch(e){}
   const arr=logRead();
   const old=arr.find(s=>s.code===code);
   const item={
@@ -484,7 +555,11 @@ function saveCurrentSample(){
   };
   const i=arr.findIndex(s=>s.code===code);
   if(i>=0) arr[i]=item; else arr.unshift(item);
-  if(logWrite(arr)){ renderLog(); flash(old?('تم تحديث العينة '+code):('تم حفظ العينة '+code)); }
+  if(logWrite(arr)){
+    renderLog();
+    setMarks(code);
+    flash(old?('تم تحديث العينة '+code+' في السجل'):('تم حفظ العينة '+code+' في السجل'));
+  }
 }
 function openSample(id){
   const arr=logRead(), s=arr.find(x=>x.id===id);
@@ -492,12 +567,12 @@ function openSample(id){
   $('code').value=s.code||''; $('proj').value=s.project||''; $('client').value=s.client||''; $('date').value=s.date||'';
   ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||''};
   try{ localStorage.setItem(LS,JSON.stringify(ST)); }catch(e){}
-  applyToAll();
   ['gradation','atterberg','proctor'].forEach(t=>{
-    applyForm(t, baseOf(t));                       /* رجّع المنصة لحالتها الافتراضية */
+    resetForm(t);                                  /* رجّع المنصة لحالتها الافتراضية */
     const k = t==='gradation'?'g':(t==='atterberg'?'a':'p');
     applyForm(t, unpack(s.f&&s.f[k]));             /* وبعدين طبّق قراءات العينة */
   });
+  applyToAll(true);                                /* بيانات العينة (كود/مشروع/عميل/تاريخ) بعد التصفير */
   recalcAll();
   show('summary');
   setTimeout(()=>{ refreshResults(); },350);
@@ -609,6 +684,24 @@ function renderLog(){
     '</tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 
+/* ══════════════════ إخفاء سجلات المنصات الداخلية ══════════════════
+   السجل الأساسي بقى تبويب «سجل العينات» في المنصة الموحدة.
+   بنخفي سجل كل منصة بالـ CSS من برّه — ملفات المنصات نفسها ما اتلمستش. */
+const INNER_LOG_HIDE={
+  gradation:'#btn_log,#tab_log,[onclick*="switchMainTab(\'log\')"]',
+  proctor:'#tabBtnLog,#panel-log,.logsave,#logChip1557,#logChip698,[onclick*="SampleLog"]'
+};
+function hideInnerLogs(t,doc){
+  if(!doc||!doc.head) return;
+  const sel=INNER_LOG_HIDE[t];
+  if(!sel) return;
+  if(doc.getElementById('qlp-hide-logs')) return;
+  const st=doc.createElement('style');
+  st.id='qlp-hide-logs';
+  st.textContent=sel+'{display:none!important}';
+  doc.head.appendChild(st);
+}
+
 (function init(){
   try{
     const s=JSON.parse(localStorage.getItem(LS)||'{}');
@@ -630,7 +723,7 @@ function renderLog(){
   updateMini();
   renderLog();
   const h=(location.hash||'').replace('#','');
-  if(h&&['summary','gradation','atterberg','proctor','classification'].indexOf(h)>=0) show(h);
+  if(h&&['summary','gradation','atterberg','proctor','classification','log'].indexOf(h)>=0) show(h);
   const frames=['f-gradation','f-atterberg','f-proctor','f-classification'];
   const idToTab={'f-gradation':'gradation','f-atterberg':'atterberg','f-proctor':'proctor','f-classification':'classification'};
   let left=frames.length;
@@ -641,6 +734,9 @@ function renderLog(){
       try{ f.contentWindow.print=function(){ printTabFor(idToTab[id]); }; }catch(e){}
       /* خط الأساس قبل أي بيانات تتكتب في المنصة */
       try{ if(idToTab[id]!=='classification') baseOf(idToTab[id]); }catch(e){}
+      /* إخفاء السجلات الداخلية جوه المنصات (من غير أي لمس لكود المنصة) */
+      try{ hideInnerLogs(idToTab[id], f.contentDocument); }catch(e){}
+      try{ wireMarks(f.contentDocument); }catch(e){}
       if(ST.code||ST.project||ST.client||ST.date) setTimeout(applyToAll,200);
       left--;
       if(left===0) setTimeout(refreshResults,400);

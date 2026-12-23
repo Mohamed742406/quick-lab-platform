@@ -38,16 +38,30 @@
   <button data-t="atterberg" onclick="show('atterberg')">3 · أتربيرج D4318</button>
   <button data-t="proctor" onclick="show('proctor')">4 · البروكتور D1557/D698</button>
   <button data-t="classification" onclick="show('classification')">5 · التصنيف</button>
+  <button data-t="log" onclick="show('log')">6 · سجل العينات</button>
 </nav>
 
 <main>
-  <section class="pane active" id="p-summary">
+  <section class="pane active hasbar" id="p-summary">
+  <div class="savebar">
+    <button class="btn primary" onclick="saveFromTab('summary')">حفظ في السجل</button>
+    <span class="savemark" id="mark-summary">— لم تُحفظ بعد</span>
+    <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+  </div>
     <div class="card">
       <h2>ملخص العينة <span class="sub" id="sumCode">—</span></h2>
       <div class="meta" id="sumMeta">—</div>
       <div id="sumRows"></div>
       <div class="note" id="sumNote">اكتب كود العينة فوق واضغط «تطبيق على التبويبات»، وبعدها اشتغل في أي تبويب وارجع هنا واضغط «تحديث النتائج».</div>
     </div>
+    <div class="card">
+      <h2>التبويبات <span class="sub">كل تبويب هو المنصة الأصلية نفسها</span></h2>
+      <div class="note">التبويبات 2 و3 و4 هي نفس منصاتك بالحرف (نفس الملفات ونفس التصميم)، والتصنيف بياخد نتيجته من التدرج وأتربيرج.</div>
+    </div>
+  </section>
+
+  <section class="pane" id="p-log">
     <div class="card" id="logCard">
       <h2>سجل العينات <span class="sub" id="logCount">—</span></h2>
       <div class="logbar">
@@ -58,7 +72,7 @@
           <option value="code">الكود (أ–ي)</option>
           <option value="saved">وقت الحفظ (الأحدث)</option>
         </select>
-        <button class="btn primary" onclick="saveCurrentSample()">حفظ العينة الحالية</button>
+        <button class="btn primary" onclick="saveFromTab('log')">حفظ في السجل</button>
         <button class="btn" onclick="exportLog()">تصدير JSON</button>
         <button class="btn" onclick="document.getElementById('logFile').click()">استيراد JSON</button>
         <input type="file" id="logFile" accept=".json,application/json" style="display:none" onchange="importLog(this)">
@@ -66,16 +80,40 @@
       <div id="logWrap"></div>
       <div class="note" id="logNote">كل عينة بتتحفظ بكل قراءاتها (تدرج / أتربيرج / بروكتور) في المتصفح على الجهاز، وتقدر تفتحها وتعدلها في أي وقت.</div>
     </div>
-    <div class="card">
-      <h2>التبويبات <span class="sub">كل تبويب هو المنصة الأصلية نفسها</span></h2>
-      <div class="note">التبويبات 2 و3 و4 هي نفس منصاتك بالحرف (نفس الملفات ونفس التصميم)، والتصنيف بياخد نتيجته من التدرج وأتربيرج.</div>
-    </div>
   </section>
 
-  <section class="pane" id="p-gradation"><iframe id="f-gradation" src="platforms/gradation/index.html" title="التدرج D6913"></iframe></section>
-  <section class="pane" id="p-atterberg"><iframe id="f-atterberg" src="platforms/atterberg/index.html" title="أتربيرج D4318"></iframe></section>
-  <section class="pane" id="p-proctor"><iframe id="f-proctor" src="platforms/proctor/index.html" title="البروكتور D1557/D698"></iframe></section>
-  <section class="pane" id="p-classification"><iframe id="f-classification" src="platforms/classification/index.html" title="التصنيف"></iframe></section>
+  <section class="pane hasbar" id="p-gradation">
+  <div class="savebar">
+    <button class="btn primary" onclick="saveFromTab('gradation')">حفظ في السجل</button>
+    <span class="savemark" id="mark-gradation">— لم تُحفظ بعد</span>
+    <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+  </div>
+<iframe id="f-gradation" src="platforms/gradation/index.html" title="التدرج D6913"></iframe></section>
+  <section class="pane hasbar" id="p-atterberg">
+  <div class="savebar">
+    <button class="btn primary" onclick="saveFromTab('atterberg')">حفظ في السجل</button>
+    <span class="savemark" id="mark-atterberg">— لم تُحفظ بعد</span>
+    <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+  </div>
+<iframe id="f-atterberg" src="platforms/atterberg/index.html" title="أتربيرج D4318"></iframe></section>
+  <section class="pane hasbar" id="p-proctor">
+  <div class="savebar">
+    <button class="btn primary" onclick="saveFromTab('proctor')">حفظ في السجل</button>
+    <span class="savemark" id="mark-proctor">— لم تُحفظ بعد</span>
+    <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+  </div>
+<iframe id="f-proctor" src="platforms/proctor/index.html" title="البروكتور D1557/D698"></iframe></section>
+  <section class="pane hasbar" id="p-classification">
+  <div class="savebar">
+    <button class="btn primary" onclick="saveFromTab('classification')">حفظ في السجل</button>
+    <span class="savemark" id="mark-classification">— لم تُحفظ بعد</span>
+    <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+  </div>
+<iframe id="f-classification" src="platforms/classification/index.html" title="التصنيف"></iframe></section>
 </main>
 
 <script src="shell.js"></script>
