@@ -140,3 +140,21 @@ body.bar-collapsed header.bar{padding:5px 8px}
   .savebar{padding:6px 8px;gap:7px}
   .savemark{font-size:10.5px}
 }
+
+/* ── الاختبارات المطلوبة (خانات اختيار) ── */
+.reqs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.reqs .rqh{font-size:9.5px;opacity:.85}
+.reqs label{display:flex;align-items:center;gap:4px;font-size:11px;background:rgba(255,255,255,.95);color:#14213d;border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:4px 8px;cursor:pointer}
+.reqs input{width:14px;height:14px;accent-color:#14213d;margin:0;cursor:pointer}
+.reqs.big{gap:10px}
+.reqs.big label{font-size:12px;background:#fffdf5;border:1px solid var(--line);padding:7px 11px;font-weight:700;color:var(--blue)}
+.reqs.big input{width:16px;height:16px}
+.pill.nr{background:#f1f4f9;color:#8a94a6;border-color:var(--line)}
+.pill.warn{background:rgba(196,90,26,.12);color:#b3541a;border-color:transparent}
+.row.off{background:#f7f8fa;border-style:dashed;opacity:.85}
+@media (max-width:640px){
+  .reqs{gap:5px}
+  .reqs label{font-size:10px;padding:3px 6px}
+  .reqs.big{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .reqs.big label{font-size:11px;padding:6px 8px}
+}

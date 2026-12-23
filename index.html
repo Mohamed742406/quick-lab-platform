@@ -22,6 +22,13 @@
     <div class="fld"><label>المشروع</label><input id="proj" oninput="onMeta()"></div>
     <div class="fld"><label>العميل</label><input id="client" oninput="onMeta()"></div>
     <div class="fld"><label>التاريخ</label><input id="date" type="date" oninput="onMeta()"></div>
+    <div class="reqs" id="reqsBar">
+      <span class="rqh">الاختبارات المطلوبة:</span>
+      <label><input type="checkbox" id="rq-g" checked onchange="setReq('g',this.checked)"> التدرج</label>
+      <label><input type="checkbox" id="rq-a" checked onchange="setReq('a',this.checked)"> أتربيرج</label>
+      <label><input type="checkbox" id="rq-p" checked onchange="setReq('p',this.checked)"> البروكتور</label>
+      <label><input type="checkbox" id="rq-c" checked onchange="setReq('c',this.checked)"> التصنيف</label>
+    </div>
   </div>
   <div class="acts">
     <button onclick="applyToAll()">تطبيق على التبويبات</button>
@@ -54,6 +61,16 @@
       <div class="meta" id="sumMeta">—</div>
       <div id="sumRows"></div>
       <div class="note" id="sumNote">اكتب كود العينة فوق واضغط «تطبيق على التبويبات»، وبعدها اشتغل في أي تبويب وارجع هنا واضغط «تحديث النتائج».</div>
+    </div>
+    <div class="card">
+      <h2>الاختبارات المطلوبة <span class="sub">أي اختبار مش مختار مايتحسبش ناقص ومايمنعش الحفظ</span></h2>
+      <div class="reqs big">
+        <label><input type="checkbox" id="sq-g" checked onchange="setReq('g',this.checked)"> التدرج D6913</label>
+        <label><input type="checkbox" id="sq-a" checked onchange="setReq('a',this.checked)"> أتربيرج D4318</label>
+        <label><input type="checkbox" id="sq-p" checked onchange="setReq('p',this.checked)"> البروكتور D1557/D698</label>
+        <label><input type="checkbox" id="sq-c" checked onchange="setReq('c',this.checked)"> التصنيف D2487/M145</label>
+      </div>
+      <div class="note">الافتراضي إن الأربعة مطلوبين. شيل علامة أي اختبار مش داخل في العينة دي، وبعدها حالته تبقى «مش مطلوب».</div>
     </div>
     <div class="card">
       <h2>التبويبات <span class="sub">كل تبويب هو المنصة الأصلية نفسها</span></h2>

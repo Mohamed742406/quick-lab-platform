@@ -6,6 +6,20 @@ const LS='qlp_state_v1';
 const BRIDGE='qlp_bridge_v1';
 
 let ST={code:'',project:'',client:'',date:''};
+/* الاختبارات المطلوبة: 1 = مطلوب، 0 = مش مطلوب (مايتحسبش ناقص ومايمنعش حاجة) */
+let REQ={g:1,a:1,p:1,c:1};
+const REQ_IDS={g:['rq-g','sq-g'],a:['rq-a','sq-a'],p:['rq-p','sq-p'],c:['rq-c','sq-c']};
+function syncReqUI(){
+  Object.keys(REQ_IDS).forEach(k=>REQ_IDS[k].forEach(id=>{ const el=document.getElementById(id); if(el) el.checked=!!REQ[k]; }));
+}
+function saveReq(){ ST.req={g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c}; try{ localStorage.setItem(LS,JSON.stringify(ST)); }catch(e){} }
+function setReq(k,on){
+  REQ[k]=on?1:0;
+  syncReqUI(); saveReq();
+  clearMarks();
+  refreshResults();
+  if($('p-log')&&$('p-log').classList.contains('active')) renderLog();
+}
 
 const FRAMES={
   gradation:{el:'f-gradation',code:['sampleNo'],proj:['projectName'],client:['clientName'],
@@ -35,7 +49,8 @@ function setField(doc,ids,val){
   return n;
 }
 function applyToAll(quiet){
-  ST={code:$('code').value.trim(),project:$('proj').value.trim(),client:$('client').value.trim(),date:$('date').value};
+  ST={code:$('code').value.trim(),project:$('proj').value.trim(),client:$('client').value.trim(),date:$('date').value,
+      req:{g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c}};
   localStorage.setItem(LS,JSON.stringify(ST));
   Object.keys(FRAMES).forEach(k=>{
     const d=docOf(k); if(!d) return;
@@ -188,14 +203,14 @@ function syncChain(){
   let did=[];
   /* 1) أتربيرج ← التدرج */
   const a=readAtterberg();
-  if(dg&&a&&isFinite(a.ll)){
+  if(dg&&REQ.g&&a&&isFinite(a.ll)){
     setField(dg,['ll','ss_ll'],String(a.ll));
     if(isFinite(a.pl)) setField(dg,['pl','ss_pl'],String(a.pl));
     try{ if(typeof dg.defaultView.calculate==='function') dg.defaultView.calculate(); did.push('LL/PL للتدرج'); }catch(e){}
   }
   /* 2) التدرج ← البروكتور */
   const g=readGradation();
-  if(dp&&g&&isFinite(g.p200)){
+  if(dp&&REQ.p&&g&&isFinite(g.p200)){
     const pass19=isFinite(g.p19)?g.p19:(()=>{ const r=g.rows.find(x=>Math.abs(x.mm-19)<0.001); return r?r.pass:NaN; })();
     const pc=isFinite(pass19)?(100-pass19):NaN;
     ['1557','698'].forEach(p=>{
@@ -214,16 +229,21 @@ function syncChain(){
   flash(did.length?('تمت المزامنة: '+did.join(' · ')):'مفيش بيانات كفاية للمزامنة');
 }
 function refreshResults(){
-  const g=readGradation(), a=readAtterberg(), p=readProctor();
+  let g=null,a=null,p=null;
+  try{ g=readGradation(); }catch(e){}
+  try{ a=readAtterberg(); }catch(e){}
+  try{ p=readProctor(); }catch(e){}
   const bridge={code:ST.code,project:ST.project,client:ST.client,date:ST.date,
                 grad:g?{p4:g.p4,p200:g.p200,p10:g.p10,p40:g.p40,cu:g.cu,cc:g.cc,d10:g.d10,d30:g.d30,d60:g.d60,
                         uscs:g.uscs,uscsName:g.uscsName,aashto:g.aashto,gi:g.gi}:null,
                 att:a?{ll:a.ll,pl:a.pl,pi:a.pi}:null,
                 proc:p?{mdd:p.mdd,omc:p.omc,mddCorr:p.mddCorr}:null};
   localStorage.setItem(BRIDGE,JSON.stringify(bridge));
-  window.__RES={g,a,p};
+  const cl0=readClassification();
+  window.__RES={g,a,p,cls:cl0};
   renderSummary();
   try{ const cf=$('f-classification'); if(cf&&cf.contentWindow) cf.contentWindow.postMessage({type:'bridge'},'*'); }catch(e){}
+  setTimeout(()=>{ try{ window.__RES.cls=readClassification(); renderSummary(); }catch(e){} },150);
 }
 function renderSummary(){
   const R=window.__RES||{};
@@ -235,22 +255,28 @@ function renderSummary(){
   if(ST.date) parts.push('التاريخ: '+ST.date);
   $('sumMeta').textContent=parts.length?parts.join('  ·  '):'اكتب بيانات العينة فوق';
   const rows=[
-    {t:'gradation',nm:'التدرج D6913',
+    {k:'g',t:'gradation',nm:'التدرج D6913',
      vals:(g&&isFinite(g.p200))?[['مار No.4',fmt(g.p4,1)+'%'],['مار No.200',fmt(g.p200,1)+'%'],['Cu',fmt(g.cu,2)],['Cc',fmt(g.cc,2)]]:null},
-    {t:'atterberg',nm:'أتربيرج D4318',
+    {k:'a',t:'atterberg',nm:'أتربيرج D4318',
      vals:(a&&isFinite(a.ll))?[['LL',fmt(a.ll,1)],['PL',fmt(a.pl,1)],['PI',fmt(a.pi,1)]]:null},
-    {t:'proctor',nm:'البروكتور D1557/D698',
+    {k:'p',t:'proctor',nm:'البروكتور D1557/D698',
      vals:(p&&isFinite(p.mdd))?[['MDD',fmt(p.mdd,3)],['OMC',fmt(p.omc,1)+'%'],['مصححة',fmt(p.mddCorr,3)]]:null},
-    {t:'classification',nm:'التصنيف D2487 / M145',
-     vals:(g&&g.uscs&&g.uscs!=='—')?[['USCS',g.uscs],['AASHTO',g.aashto||'—'],['GI',g.gi||'—']]:null}
+    {k:'c',t:'classification',nm:'التصنيف D2487 / M145',
+     vals:(R.cls&&(R.cls.uscs||R.cls.aashto))?[['USCS',R.cls.uscs||'—'],['AASHTO',R.cls.aashto||'—'],['GI',R.cls.gi||'—']]:null}
   ];
-  $('sumRows').innerHTML=rows.map(r=>
-    '<div class="row'+(r.vals?' done':'')+'">'+
+  $('sumRows').innerHTML=rows.map(r=>{
+    const req=!!REQ[r.k];
+    const cls=!req?' off':(r.vals?' done':'');
+    const pill=!req?'<span class="pill nr">مش مطلوب</span>':(r.vals?'<span class="pill g">محسوب</span>':'<span class="pill warn">ناقص</span>');
+    const vals=!req?'<span class="mut">مش مطلوب في العينة دي — علّم «'+r.nm.split(' ')[0]+'» من «الاختبارات المطلوبة» لو هيتحسب</span>'
+                   :(r.vals?r.vals.map(v=>'<span>'+v[0]+' <b>'+v[1]+'</b></span>').join(''):'<span class="mut">لسه مفيش نتيجة — افتح التبويب واحسب</span>');
+    return '<div class="row'+cls+'">'+
       '<div class="nm">'+r.nm+'</div>'+
-      '<div class="vals">'+(r.vals?r.vals.map(v=>'<span>'+v[0]+' <b>'+v[1]+'</b></span>').join(''):'<span class="mut">لسه مفيش نتيجة — افتح التبويب واحسب</span>')+'</div>'+
-      '<div class="ract"><span class="pill '+(r.vals?'g':'')+'">'+(r.vals?'محسوب':'ناقص')+'</span>'+
+      '<div class="vals">'+vals+'</div>'+
+      '<div class="ract">'+pill+
         '<button class="btn" onclick="show(\''+r.t+'\')">افتح</button></div>'+
-    '</div>').join('');
+    '</div>';
+  }).join('');
   $('sumNote').textContent=(g||a||p)?'لو النتيجة مش ظاهرة، اضغط «تحديث النتائج» بعد ما تحسب في التبويب.':'اكتب كود العينة فوق واضغط «تطبيق على التبويبات»، وبعدها اشتغل في أي تبويب وارجع هنا واضغط «تحديث النتائج».';
 }
 function fmt(n,d){ return (typeof n==='number'&&isFinite(n)?Number(n).toFixed(d):'—'); }
@@ -495,12 +521,28 @@ function recalcAll(){
     try{ if(typeof w.updateReport==='function') w.updateReport(); }catch(e){}
   }catch(e){}
 }
+function readClassification(){
+  try{
+    const f=$('f-classification'); const d=f&&f.contentDocument;
+    if(!d) return null;
+    const sym=sel=>{ const el=d.querySelector(sel+' .badge'); const t=el?(el.textContent||'').trim():''; return (t&&t!=='—')?t:''; };
+    const nm=sel=>{ const el=d.querySelector(sel+' .bname'); const t=el?(el.textContent||'').trim():''; return (t&&t!=='—')?t:''; };
+    const note=d.querySelector('#aashtoBox .note');
+    const m=note?(note.textContent||'').match(/GI\s*=\s*(\d+)/):null;
+    return {uscs:sym('#uscsBox'),uscsName:nm('#uscsBox'),aashto:sym('#aashtoBox'),aashtoName:nm('#aashtoBox'),gi:m?m[1]:''};
+  }catch(e){ return null; }
+}
 function currentStatus(){
   let g=null,a=null,p=null;
   try{ g=readGradation(); }catch(e){}
   try{ a=readAtterberg(); }catch(e){}
   try{ p=readProctor(); }catch(e){}
-  return {g:(g&&isFinite(g.p200))?1:0, a:(a&&isFinite(a.ll))?1:0, p:(p&&isFinite(p.mdd))?1:0, c:(g&&g.uscs&&g.uscs!=='—')?1:0};
+  const cl=readClassification();
+  const cDone=!!(cl&&(cl.uscs||cl.aashto));
+  const done={g:(g&&isFinite(g.p200))?1:0, a:(a&&isFinite(a.ll))?1:0, p:(p&&isFinite(p.mdd))?1:0, c:cDone?1:0};
+  const out={};
+  ['g','a','p','c'].forEach(k=>{ out[k]= REQ[k] ? (done[k]?2:1) : 0; });
+  return out;
 }
 /* ── علامة الحفظ الظاهرة في شريط كل تبويب ── */
 function stampNow(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
@@ -550,6 +592,7 @@ function saveCurrentSample(){
     client: $('client').value.trim(),
     project: $('proj').value.trim(),
     t: currentStatus(),
+    req: {g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c},
     f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor'))},
     u: Date.now()
   };
@@ -566,7 +609,8 @@ function openSample(id){
   if(!s) return;
   $('code').value=s.code||''; $('proj').value=s.project||''; $('client').value=s.client||''; $('date').value=s.date||'';
   ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||''};
-  try{ localStorage.setItem(LS,JSON.stringify(ST)); }catch(e){}
+  REQ = s.req ? {g:s.req.g?1:0,a:s.req.a?1:0,p:s.req.p?1:0,c:s.req.c?1:0} : {g:1,a:1,p:1,c:1};
+  syncReqUI(); saveReq();
   ['gradation','atterberg','proctor'].forEach(t=>{
     resetForm(t);                                  /* رجّع المنصة لحالتها الافتراضية */
     const k = t==='gradation'?'g':(t==='atterberg'?'a':'p');
@@ -631,7 +675,18 @@ function importLog(inp){
   r.readAsText(f);
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function stPill(v){ return v?'<span class="pill g">محسوب</span>':'<span class="pill">—</span>'; }
+function stPill(v){
+  if(v===2) return '<span class="pill g">محسوب</span>';
+  if(v===1) return '<span class="pill warn">ناقص</span>';
+  return '<span class="pill nr">مش مطلوب</span>';
+}
+/* بيانات قديمة (قبل الاختبارات المطلوبة): 1=محسوب و0=ناقص */
+function normT(s){
+  const t=(s&&s.t)||{};
+  if(s&&s.req) return {g:t.g,a:t.a,p:t.p,c:t.c};
+  const m=v=>(v===1?2:1);
+  return {g:m(t.g),a:m(t.a),p:m(t.p),c:m(t.c)};
+}
 function renderLog(){
   const wrap=$('logWrap'); if(!wrap) return;
   let arr=logRead();
@@ -664,7 +719,7 @@ function renderLog(){
     return;
   }
   const rows=arr.map(s=>{
-    const t=s.t||{};
+    const t=normT(s);
     return '<tr>'+
       '<td data-l="الكود"><b>'+esc(s.code)+'</b></td>'+
       '<td data-l="التاريخ">'+esc(s.date||'—')+'</td>'+
@@ -710,7 +765,9 @@ function hideInnerLogs(t,doc){
     if(s.client) $('client').value=s.client;
     if(s.date) $('date').value=s.date;
     ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||''};
+    if(s.req) REQ={g:s.req.g?1:0,a:s.req.a?1:0,p:s.req.p?1:0,c:s.req.c?1:0};
   }catch(e){}
+  syncReqUI();
   if(!$('date').value){
     const d=new Date();
     $('date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
