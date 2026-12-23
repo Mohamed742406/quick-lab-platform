@@ -35,6 +35,7 @@
     <button onclick="syncChain()">مزامنة بين التبويبات</button>
     <button onclick="refreshResults()">تحديث النتائج</button>
     <button onclick="printTab()">طباعة التبويب</button>
+    <button onclick="openLH()">كليشيه المختبر</button>
   </div>
   <button class="barToggle" id="barToggle" onclick="toggleBar()">▾ إخفاء البيانات</button>
 </header>
@@ -75,6 +76,12 @@
     <div class="card">
       <h2>التبويبات <span class="sub">كل تبويب هو المنصة الأصلية نفسها</span></h2>
       <div class="note">التبويبات 2 و3 و4 هي نفس منصاتك بالحرف (نفس الملفات ونفس التصميم)، والتصنيف بياخد نتيجته من التدرج وأتربيرج.</div>
+    </div>
+    <div class="card">
+      <h2>كليشيه المختبر <span class="sub">صورتك في الهيدر والفوتر — للطباعة بس</span></h2>
+      <div class="lhstatus" id="lhStatus">—</div>
+      <div class="note">ارفع صورة الهيدر وصورة الفوتر مرة واحدة، وهتظهر في كل صفحة من أي تقرير تطبعه (التدرج / أتربيرج / البروكتور / التصنيف / الملخص).</div>
+      <div style="margin-top:8px"><button class="btn primary" onclick="openLH()">كليشيه المختبر — رفع وتغيير</button></div>
     </div>
   </section>
 
@@ -132,6 +139,27 @@
   </div>
 <iframe id="f-classification" src="platforms/classification/index.html" title="التصنيف"></iframe></section>
 </main>
+
+<div class="modal" id="lhModal" onclick="if(event.target===this)closeLH()">
+  <div class="modalBox">
+    <div class="mh"><h3>كليشيه المختبر</h3><button class="btn" onclick="closeLH()">إغلاق</button></div>
+    <div class="lhgrid">
+      <div class="lhcol">
+        <label class="lhlbl">صورة الهيدر (فوق كل صفحة)</label>
+        <input type="file" accept="image/*" onchange="lhPick(this,'h')">
+        <div class="lhprev" id="lhPrev-h">مفيش صورة</div>
+        <button class="btn danger" onclick="lhClear('h')">حذف صورة الهيدر</button>
+      </div>
+      <div class="lhcol">
+        <label class="lhlbl">صورة الفوتر (تحت كل صفحة)</label>
+        <input type="file" accept="image/*" onchange="lhPick(this,'f')">
+        <div class="lhprev" id="lhPrev-f">مفيش صورة</div>
+        <button class="btn danger" onclick="lhClear('f')">حذف صورة الفوتر</button>
+      </div>
+    </div>
+    <div class="note">الصور بتتخزن على الجهاز (زي باقي الإعدادات)، وبتظهر في الطباعة وتصدير PDF بس — الشاشة العادية ماتتأثرش. لو الصورة عريضة أو طويلة بتتظبط على عرض الصفحة مع الحفاظ على النسبة.</div>
+  </div>
+</div>
 
 <script src="shell.js"></script>
 </body>

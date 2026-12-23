@@ -302,6 +302,130 @@ const RECALC={
   proctor:[['calcAll','1557'],['calcAll','698']],
   classification:[]
 };
+
+/* ══════════════════ كليشيه المختبر (هيدر/فوتر للطباعة) ══════════════════ */
+const LH_KEY='qlp_letterhead_v1';
+let LH={h:null,f:null};
+function lhRead(){ try{ const o=JSON.parse(localStorage.getItem(LH_KEY)||'{}'); return {h:o.h||null,f:o.f||null}; }catch(e){ return {h:null,f:null}; } }
+function lhWrite(o){
+  LH=o;
+  try{ localStorage.setItem(LH_KEY,JSON.stringify(o)); return true; }
+  catch(e){ flash('الصور كبيرة على التخزين — جرّب صورة أصغر'); return false; }
+}
+function openLH(){ renderLH(); $('lhModal').classList.add('on'); }
+function closeLH(){ $('lhModal').classList.remove('on'); }
+function renderLH(){
+  ['h','f'].forEach(k=>{
+    const box=$('lhPrev-'+k); if(!box) return;
+    box.innerHTML=LH[k]?'<img src="'+LH[k].src+'" alt="">':'مفيش صورة';
+  });
+  const st=$('lhStatus');
+  if(st){
+    const parts=[];
+    parts.push(LH.h?'<b>هيدر محفوظ</b>':'هيدر: مفيش');
+    parts.push(LH.f?'<b>فوتر محفوظ</b>':'فوتر: مفيش');
+    st.innerHTML=parts.join(' · ');
+  }
+}
+/* تقليل حجم الصورة قبل التخزين (أقصى عرض 1800px، JPEG) */
+function lhPick(input,which){
+  const file=input.files&&input.files[0];
+  if(!file) return;
+  if(!/^image\//.test(file.type)){ flash('اختار صورة (JPG أو PNG)'); return; }
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const maxW=1800;
+      const scale=Math.min(1, maxW/im.naturalWidth);
+      const w=Math.round(im.naturalWidth*scale), h=Math.round(im.naturalHeight*scale);
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      const ctx=cv.getContext('2d');
+      ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h);
+      ctx.drawImage(im,0,0,w,h);
+      let src;
+      try{ src=cv.toDataURL('image/jpeg',0.85); }catch(e){ src=fr.result; }
+      const o=lhRead(); o[which]={src:src,w:im.naturalWidth,h:im.naturalHeight};
+      if(lhWrite(o)){ renderLH(); flash(which==='h'?'اتحفظت صورة الهيدر':'اتحفظت صورة الفوتر'); }
+    };
+    im.onerror=()=>flash('الصورة مش مقروءة');
+    im.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+  input.value='';
+}
+function lhClear(which){
+  const o=lhRead(); o[which]=null;
+  if(lhWrite(o)){ renderLH(); flash('اتشالت الصورة'); }
+}
+/* الكليشيه: الهيدر في thead والفوتر في tfoot — كده بيتكرروا على كل صفحة
+   من غير ما يغطوا أي بيانات (الجدول بيحجز مساحتهم في كل صفحة). */
+function lhWrap(clone, doc){
+  const h=LH.h, f=LH.f;
+  if(!h&&!f) return;
+  const body=clone.querySelector('body'); if(!body) return;
+  const head=clone.querySelector('head');
+  const mk=t=>doc.createElement(t);
+  const img=src=>{ const im=mk('img'); im.src=src; im.className='lh-img'; im.setAttribute('alt',''); return im; };
+
+  /* منصات بتطبع تقريرها في طبقة ثابتة (#a4Report) وبتخفي الباقي: نسيب التقرير لوحده */
+  const rep=clone.querySelector('#a4Report');
+  if(rep) [...body.children].forEach(ch=>{ if(ch!==rep) ch.remove(); });
+
+  /* ارتفاع الهيدر/الفوتر بعد التمديد لعرض الصفحة (عرض المحتوى 190mm) */
+  const contentW=190;
+  const hH=h?contentW*(h.h/h.w):0, fH=f?contentW*(f.h/f.w):0;
+
+  if(rep){
+    const flow=mk('div'); flow.className='lh-flow';
+    if(h){ const d=mk('div'); d.className='lh-head'; d.appendChild(img(h.src)); flow.appendChild(d); }
+    const content=mk('div'); content.className='lh-content'; content.appendChild(rep);
+    flow.appendChild(content);
+    if(f){ const d=mk('div'); d.className='lh-foot'; d.appendChild(img(f.src)); flow.appendChild(d); }
+    body.appendChild(flow);
+
+    const st=mk('style'); st.id='lh-style';
+    st.textContent='@media print{@page{size:A4 portrait;margin:10mm}'
+      +'html,body{background:#fff!important;margin:0!important;padding:0!important}'
+      +'body *{visibility:visible!important}'
+      +'.lh-head{position:fixed;top:0;left:0;right:0;z-index:9}'
+      +'.lh-foot{position:fixed;bottom:0;left:0;right:0;z-index:9}'
+      +'.lh-img{width:100%;height:auto;display:block}'
+      +'.lh-content{padding-top:'+(hH?hH+3:0)+'mm;padding-bottom:'+(fH?fH+3:0)+'mm}'
+      +'#a4Report{position:static!important;left:auto!important;top:auto!important;'
+      +'width:100%!important;max-width:none!important;box-sizing:border-box!important;'
+      +'box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;'
+      +'padding:0!important}}';
+    if(head) head.appendChild(st); else body.appendChild(st);
+
+    const sc=mk('script');
+    sc.textContent="(function(){try{var mm=96/25.4,r=document.getElementById('a4Report');if(!r)return;"
+      +"var avail=297*mm-20*mm-"+((hH?hH+3:0)+(fH?fH+3:0))+"*mm;var hh=r.scrollHeight;"
+      +"if(hh>avail&&hh>0){r.style.zoom=Math.max(0.55,avail/hh);}}catch(e){}})();";
+    body.appendChild(sc);
+    return;
+  }
+
+  /* باقي التبويبات: جدول بـ thead/tfoot — الهيدر والفوتر يتكرروا في كل صفحة */
+  const table=mk('table'); table.className='lh-wrap';
+  if(h){ const th=mk('thead'), tr=mk('tr'), td=mk('td'); td.appendChild(img(h.src)); tr.appendChild(td); th.appendChild(tr); table.appendChild(th); }
+  if(f){ const tf=mk('tfoot'), tr=mk('tr'), td=mk('td'); td.appendChild(img(f.src)); tr.appendChild(td); tf.appendChild(tr); table.appendChild(tf); }
+  const tbody=mk('tbody'), tr=mk('tr'), td=mk('td');
+  td.className='lh-content';
+  while(body.firstChild) td.appendChild(body.firstChild);
+  tr.appendChild(td); tbody.appendChild(tr); table.appendChild(tbody);
+  body.appendChild(table);
+
+  const st2=mk('style'); st2.id='lh-style';
+  st2.textContent='@media print{@page{size:A4 portrait;margin:8mm 10mm}'
+    +'html,body{background:#fff!important}'
+    +'table.lh-wrap{width:100%;border-collapse:collapse}'
+    +'table.lh-wrap>thead>tr>td{padding:0 0 3mm;border:0}'
+    +'table.lh-wrap>tfoot>tr>td{padding:3mm 0 0;border:0}'
+    +'table.lh-wrap>tbody>tr>td{padding:0;border:0;vertical-align:top}'
+    +'.lh-img{width:100%;height:auto;display:block}}';
+  if(head) head.appendChild(st2); else body.appendChild(st2);
+}
 function buildPrintHTML(t){
   const f=$(FRAMES[t]?FRAMES[t].el:'f-classification');
   const src=f&&f.contentDocument;
@@ -342,6 +466,7 @@ function buildPrintHTML(t){
     const head=clone.querySelector('head');
     if(head) head.insertBefore(base, head.firstChild);
   }catch(e){}
+  try{ lhWrap(clone, src); }catch(e){}
   return '<!doctype html>'+clone.outerHTML;
 }
 function buildPrintWindow(t){
