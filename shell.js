@@ -186,13 +186,25 @@ function readAtterberg(){
 }
 function readProctor(){
   const d=docOf('proctor'); if(!d) return null;
-  const pick=(id)=>{ const e=d.getElementById(id); return e?e.textContent.trim():''; };
-  const r=pick('resultBox1557')||pick('resultBox698');
-  const rc=pick('resultBoxCorrected1557')||pick('resultBoxCorrected698');
-  const grab=(s,re)=>{ const m=String(s).match(re); return m?numOf(m[1]):NaN; };
-  const mdd=grab(r,/(?:MDD|أقصى كثافة[^0-9]*)\s*[:=]?\s*([\d.]+)/i);
-  const omc=grab(r,/(?:OMC|الرطوبة المثلى[^0-9]*)\s*[:=]?\s*([\d.]+)/i);
-  return {mdd,omc,mddCorr:grab(rc,/([\d.]+)/),raw:r,rawCorr:rc};
+  /* صندوق النتيجة في منصة البروكتور بيحط كل رقم في span.rb-val
+     (الكثافة الجافة القصوى، وبعدها الرطوبة المثلى) — مش نص «MDD = ...» */
+  const boxVals=id=>{
+    const el=d.getElementById(id); if(!el) return [NaN,NaN];
+    const v=[...el.querySelectorAll('.rb-val')].map(x=>numOf(x.textContent));
+    return [isFinite(v[0])?v[0]:NaN, isFinite(v[1])?v[1]:NaN];
+  };
+  const main=[NaN,NaN];
+  for(const p of ['1557','698']){
+    const v=boxVals('resultBox'+p);
+    if(isFinite(v[0])){ main[0]=v[0]; main[1]=v[1]; break; }
+  }
+  let corr=[NaN,NaN];
+  for(const p of ['1557','698']){
+    const v=boxVals('resultBoxCorrected'+p);
+    if(isFinite(v[0])){ corr=v; break; }
+  }
+  const raw=(d.getElementById('resultBox1557')||{}).textContent||'';
+  return {mdd:main[0], omc:main[1], mddCorr:corr[0], omcCorr:corr[1], raw:raw};
 }
 /* ── تمرير البيانات بين التبويبات (تدفق العمل) ──
    1) أتربيرج ← التدرج: LL و PL يدخلوا التدرج فيطلع التصنيف كامل
@@ -289,7 +301,7 @@ function show(t){
     if(on && b.scrollIntoView) { try{ b.scrollIntoView({inline:'center',block:'nearest'}); }catch(e){} }
   });
   const pane=$('p-'+t); if(pane) pane.classList.add('active');
-  if(t==='log'){ renderLog(); }
+  if(t==='log'){ renderLog(); try{ logStatusUI(); }catch(e){} }
   if(t!=='summary' && t!=='log') setTimeout(refreshResults,150);
 }
 /* ── الطباعة ──
@@ -614,34 +626,162 @@ function flash(msg){
 /* ══════════════════ سجل العينات ══════════════════ */
 const LOG_KEY='qlp_log_v1';
 
+/* ── تخزين السجل ──
+   السجل بيتكتب في localStorage، ولو المتصفح رفض الكتابة (مساحة مليانة أو تخزين
+   مقفول — بيحصل على الموبايل كتير، وجيت هاب بيعتبر كل المنصات أصل واحد فالمساحة
+   مشتركة) بنحتفظ بنسخة في الذاكرة وفي IndexedDB عشان السجل مايفضلش فاضي. */
+let MEM_LOG=null;                        /* نسخة الشاشة من السجل */
+const LOG_ST={disk:true,idb:false,warn:''};
+const IDB_NAME='qlp_log_db', IDB_STORE='kv';
+
+function logDisk(){
+  try{
+    const raw=localStorage.getItem(LOG_KEY);
+    if(!raw) return {ok:true,arr:[]};
+    const o=JSON.parse(raw);
+    if(Array.isArray(o)) return {ok:true,arr:o};
+    /* نسخة مش صالحة: بنحتفظ بيها بدل ما نضيعها ونبدأ من جديد */
+    try{ localStorage.setItem(LOG_KEY+'_bad_'+Date.now(),raw); }catch(e){}
+    return {ok:false,arr:[],bad:true};
+  }catch(e){ return {ok:false,arr:[],err:e}; }
+}
+/* دمج نسختين من السجل بالـ id (الأحدث حفظاً بيكسب) */
+function logMerge(a,b){
+  const out=[], idx={};
+  (a||[]).concat(b||[]).forEach(r=>{
+    if(!r) return;
+    const k=r.id||('c:'+r.code);
+    const at=idx[k];
+    if(at===undefined){ idx[k]=out.length; out.push(r); }
+    else if((r.u||0)>(out[at].u||0)) out[at]=r;
+  });
+  return out;
+}
 function logRead(){
-  try{ const o=JSON.parse(localStorage.getItem(LOG_KEY)||'[]'); return Array.isArray(o)?o:[]; }catch(e){ return []; }
+  const d=logDisk();
+  if(MEM_LOG===null) MEM_LOG=d.ok?d.arr.slice():[];
+  else if(d.ok&&d.arr.length&&LOG_ST.disk) MEM_LOG=logMerge(MEM_LOG,d.arr);
+  return MEM_LOG.slice();
 }
+function idbOpen(){
+  return new Promise(res=>{
+    try{
+      if(!window.indexedDB) return res(null);
+      const r=indexedDB.open(IDB_NAME,1);
+      r.onupgradeneeded=()=>{ try{ r.result.createObjectStore(IDB_STORE); }catch(e){} };
+      r.onsuccess=()=>res(r.result);
+      r.onerror=()=>res(null);
+      r.onblocked=()=>res(null);
+    }catch(e){ res(null); }
+  });
+}
+function idbGet(){
+  return idbOpen().then(db=>new Promise(res=>{
+    if(!db) return res(null);
+    try{
+      const q=db.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get('log');
+      q.onsuccess=()=>res(q.result||null);
+      q.onerror=()=>res(null);
+    }catch(e){ res(null); }
+  }));
+}
+function idbPut(arr){
+  return idbOpen().then(db=>new Promise(res=>{
+    if(!db) return res(false);
+    try{
+      const t=db.transaction(IDB_STORE,'readwrite');
+      t.objectStore(IDB_STORE).put(arr,'log');
+      t.oncomplete=()=>{ LOG_ST.idb=true; res(true); };
+      t.onerror=()=>res(false);
+      t.onabort=()=>res(false);
+    }catch(e){ res(false); }
+  }));
+}
+/* بيكتب السجل: localStorage أولاً (بمراجعة إن اللي اتكتب فعلاً اتقرأ)،
+   ولو فشل → IndexedDB + الذاكرة. بيرجّع {disk, ok} */
 function logWrite(arr){
-  try{ localStorage.setItem(LOG_KEY,JSON.stringify(arr)); return true; }
-  catch(e){ flash('مساحة التخزين اتملأت — صدّر JSON واحذف عينات قديمة'); return false; }
+  MEM_LOG=arr.slice();
+  let disk=false;
+  const put=()=>{
+    try{ localStorage.setItem(LOG_KEY,JSON.stringify(arr)); }catch(e){ return false; }
+    try{ const back=JSON.parse(localStorage.getItem(LOG_KEY)||'null'); return Array.isArray(back)&&back.length===arr.length; }catch(e){ return false; }
+  };
+  disk=put();
+  if(!disk){
+    /* كاش خط الأساس بيتحسب تاني لوحده — بنفرّغه ونحاول مرة كمان */
+    try{ localStorage.removeItem(BASE_KEY); }catch(e){}
+    disk=put();
+  }
+  LOG_ST.disk=disk;
+  if(!disk){
+    LOG_ST.warn='المتصفح مش قادر يخزّن السجل على الجهاز (مساحة التخزين مليانة أو التخزين مقفول). العينات بتتحفظ في الجلسة دي وفي نسخة احتياطية جوه المتصفح — اعمل «تصدير JSON» كنسخة زيادة.';
+  }else if(LOG_ST.warn){ LOG_ST.warn=''; }
+  idbPut(arr).then(()=>logStatusUI());
+  logStatusUI();
+  return {disk:disk, ok:disk||LOG_ST.idb};
 }
-/* نسخة من قيم كل الحقول في المنصة (نص مضغوط: id␁value␂id␁value) */
+function logStatusUI(){
+  const card=$('logCard'); if(!card) return;
+  let el=$('logStoreWarn');
+  if(!LOG_ST.warn){ if(el) el.remove(); return; }
+  if(!el){
+    el=document.createElement('div'); el.id='logStoreWarn';
+    el.style.cssText='background:#fff3e0;border:1px solid #f0c070;color:#8a4b00;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12.5px;line-height:1.6';
+    const bar=card.querySelector('.logbar');
+    if(bar&&bar.parentNode===card) card.insertBefore(el,bar); else card.appendChild(el);
+  }
+  el.textContent=LOG_ST.warn;
+}
+/* تحميل السجل أول ما المنصة تفتح: localStorage + IndexedDB */
+async function logBoot(){
+  const d=logDisk();
+  let mem=d.ok?d.arr.slice():[];
+  const back=await idbGet();
+  if(Array.isArray(back)&&back.length){
+    LOG_ST.idb=true;
+    mem=logMerge(mem,back);
+    if(!d.ok||!d.arr.length) logWrite(mem);   /* نرجّعه للتخزين الأساسي لو ينفع */
+  }
+  MEM_LOG=mem;
+  renderLog();
+  logStatusUI();
+}
+/* نسخة من قيم كل الحقول في المنصة (نص مضغوط: مفتاح␁قيمة␂…)
+   مفتاح الحقل = الـ id، ولو الحقل مالوش id (زي جداول البروكتور) بنستخدم
+   ترتيبه في الصفحة '~رقم' — كده قراءات البروكتور بتتحفظ وتترجع كمان. */
+function fieldList(d){
+  const seen={};
+  return [...d.querySelectorAll('input,select,textarea')].map(el=>{
+    if(el.id) return {el:el,key:el.id};
+    /* حقل مالوش id: مفتاح من نوعه وكلاسه واسمه + ترتيبه بين شبهه */
+    const sig=el.tagName.toLowerCase()+'|'+String(el.className||'').trim().replace(/\s+/g,'.')+'|'+(el.name||'');
+    seen[sig]=(seen[sig]||0)+1;
+    return {el:el,key:'~'+sig+'#'+seen[sig]};
+  });
+}
 function captureForm(t){
   const d=docOf(t); if(!d) return '';
   const parts=[];
-  d.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{
-    if(el.type==='file') return;
+  fieldList(d).forEach(f=>{
+    const el=f.el;
+    if(el.type==='file'||el.type==='password') return;
     let v;
     if(el.type==='checkbox'||el.type==='radio') v=el.checked?'1':'0';
     else v=el.value;
     if(v===''||v==null) return;
-    parts.push(el.id+'\u0001'+String(v).replace(/[\u0001\u0002\u0003]/g,' '));
+    parts.push(f.key+'\u0001'+String(v).replace(/[\u0001\u0002\u0003]/g,' '));
   });
   return parts.join('\u0002');
 }
 function applyForm(t,str){
   const d=docOf(t); if(!d||!str) return 0;
+  const map={};
+  fieldList(d).forEach(f=>{ map[f.key]=f.el; });
   let n=0;
   str.split('\u0002').forEach(pair=>{
     const i=pair.indexOf('\u0001'); if(i<0) return;
-    const id=pair.slice(0,i), v=pair.slice(i+1);
-    const el=d.getElementById(id); if(!el) return;
+    const key=pair.slice(0,i), v=pair.slice(i+1);
+    const el=map[key]; if(!el) return;
     if(el.type==='checkbox'||el.type==='radio') el.checked=(v==='1');
     else el.value=(v==='\u0003'?'':v);
     try{ el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
@@ -807,30 +947,55 @@ function newSample(){
 function saveFromTab(t){
   saveCurrentSample();
 }
+/* لو خانة الكود فوق فاضية، خد الكود من خانة العينة جوه التبويب نفسه
+   (نفس اللي بيتطبع في التقرير) بدل ما الحفظ يوقف */
+function codeFromTabs(){
+  const tries=[['gradation',['sampleNo']],['atterberg',['sampleId']],['proctor',['sampleNo1557','sampleNo698']]];
+  for(const [t,ids] of tries){
+    const d=docOf(t); if(!d) continue;
+    for(const id of ids){
+      const el=d.getElementById(id);
+      const v=el?String(el.value||'').trim():'';
+      if(v) return v;
+    }
+  }
+  return '';
+}
 function saveCurrentSample(){
-  const code=$('code').value.trim();
-  if(!code){ flash('اكتب كود العينة الأول'); $('code').focus(); return; }
-  try{ applyToAll(); }catch(e){}
-  try{ recalcAll(); }catch(e){}
-  const arr=logRead();
-  const old=arr.find(s=>s.code===code);
-  const item={
-    id: old?old.id:('s'+Date.now()+Math.random().toString(36).slice(2,6)),
-    code: code,
-    date: $('date').value,
-    client: $('client').value.trim(),
-    project: $('proj').value.trim(),
-    t: currentStatus(),
-    req: {g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c},
-    f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor'))},
-    u: Date.now()
-  };
-  const i=arr.findIndex(s=>s.code===code);
-  if(i>=0) arr[i]=item; else arr.unshift(item);
-  if(logWrite(arr)){
+  try{
+    let code=$('code').value.trim();
+    if(!code){
+      code=codeFromTabs();
+      if(code){ $('code').value=code; ST.code=code; updateMini(); }
+    }
+    if(!code){ flash('اكتب كود العينة الأول'); $('code').focus(); return; }
+    try{ applyToAll(); }catch(e){}
+    try{ recalcAll(); }catch(e){}
+    const arr=logRead();
+    const old=arr.find(s=>s.code===code);
+    const item={
+      id: old?old.id:('s'+Date.now()+Math.random().toString(36).slice(2,6)),
+      code: code,
+      date: $('date').value,
+      client: $('client').value.trim(),
+      project: $('proj').value.trim(),
+      t: currentStatus(),
+      req: {g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c},
+      f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor'))},
+      u: Date.now()
+    };
+    const i=arr.findIndex(s=>s.code===code);
+    if(i>=0) arr[i]=item; else arr.unshift(item);
+    const w=logWrite(arr);
     renderLog();
     setMarks(code);
-    flash(old?('تم تحديث العينة '+code+' في السجل'):('تم حفظ العينة '+code+' في السجل'));
+    if(!w.disk){
+      flash('اتحفظت في السجل — بس المتصفح رافض يخزنها على الجهاز (شوف التحذير في السجل)');
+    }else{
+      flash(old?('تم تحديث العينة '+code+' في السجل'):('تم حفظ العينة '+code+' في السجل'));
+    }
+  }catch(e){
+    flash('الحفظ في السجل فشل — '+String(e&&e.message||e));
   }
 }
 function openSample(id){
@@ -842,8 +1007,9 @@ function openSample(id){
   syncReqUI(); saveReq();
   ['gradation','atterberg','proctor'].forEach(t=>{
     resetForm(t);                                  /* رجّع المنصة لحالتها الافتراضية */
+    try{ applyForm(t, baseOf(t)); }catch(e){}       /* وبعدين حالتها اللي كانت عليها وقت الفتح (حقول بتتحسب لوحدها) */
     const k = t==='gradation'?'g':(t==='atterberg'?'a':'p');
-    applyForm(t, unpack(s.f&&s.f[k]));             /* وبعدين طبّق قراءات العينة */
+    applyForm(t, unpack(s.f&&s.f[k]));             /* وبعدين قراءات العينة نفسها */
   });
   applyToAll(true);                                /* بيانات العينة (كود/مشروع/عميل/تاريخ) بعد التصفير */
   recalcAll();
@@ -862,15 +1028,16 @@ function duplicateSample(id){
   copy.id='s'+Date.now()+Math.random().toString(36).slice(2,6);
   copy.code=code; copy.u=Date.now();
   arr.unshift(copy);
-  if(logWrite(arr)){ renderLog(); flash('اتعملت نسخة: '+code); }
+  if(logWrite(arr).disk){ renderLog(); flash('اتعملت نسخة: '+code); }
+  else { renderLog(); flash('اتعملت نسخة: '+code+' — بس المتصفح رافض يخزنها على الجهاز'); }
 }
 function deleteSample(id){
   const arr=logRead(), s=arr.find(x=>x.id===id);
   if(!s) return;
   if(!confirm('حذف العينة '+s.code+' نهائياً؟')) return;
-  logWrite(arr.filter(x=>x.id!==id));
+  const w=logWrite(arr.filter(x=>x.id!==id));
   renderLog();
-  flash('اتحذفت العينة '+s.code);
+  flash(w.disk?('اتحذفت العينة '+s.code):('اتحذفت من السجل الحالي — المتصفح رافض يخزن التعديل'));
 }
 function exportLog(){
   const arr=logRead();
@@ -900,7 +1067,9 @@ function importLog(inp){
       if(i>=0){ arr[i]=Object.assign({},it,{id:arr[i].id}); upd++; }
       else { arr.push(Object.assign({},it,{id:it.id||('s'+Date.now()+Math.random().toString(36).slice(2,6))})); added++; }
     });
-    if(logWrite(arr)){ renderLog(); flash('استيراد: '+added+' جديدة و '+upd+' محدّثة'); }
+    const w=logWrite(arr);
+    if(w.disk){ renderLog(); flash('استيراد: '+added+' جديدة و '+upd+' محدّثة'); }
+    else { renderLog(); flash('استيراد: '+added+' جديدة و '+upd+' محدّثة — بس المتصفح رافض يخزنها على الجهاز'); }
     inp.value='';
   };
   r.readAsText(f);
@@ -1009,7 +1178,7 @@ function hideInnerLogs(t,doc){
   const isMobile=window.matchMedia('(max-width:640px)').matches;
   toggleBar(isMobile ? (barPref==='0'?false:true) : (barPref==='1'));
   updateMini();
-  renderLog();
+  try{ logBoot(); }catch(e){ renderLog(); }
   try{ qlStatus(); }catch(e){}
   const h=(location.hash||'').replace('#','');
   if(h&&['summary','gradation','atterberg','proctor','classification','log'].indexOf(h)>=0) show(h);
