@@ -1236,5 +1236,12 @@ function wireInnerSave(t,doc){
       if(left===0) setTimeout(refreshResults,400);
     });
   });
+  /* زرار الحفظ جوه التبويب ممكن يبان قبل ما التبويب نفسه يخلص تحميل،
+     فبنعيد الربط كل ثانية لحد ما التحميل يخلص (أقصى حاجة 40 ثانية) */
+  let wireTries=0;
+  const wireTimer=setInterval(()=>{
+    ['gradation','atterberg','proctor'].forEach(t=>{ try{ wireInnerSave(t,docOf(t)); }catch(e){} });
+    if(++wireTries>=40) clearInterval(wireTimer);
+  },1000);
   setInterval(()=>{ if(document.querySelector('#tabs button.active')?.dataset.t==='summary') refreshResults(); },4000);
 })();
