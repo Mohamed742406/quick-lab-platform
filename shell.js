@@ -961,6 +961,22 @@ function codeFromTabs(){
   }
   return '';
 }
+/* نفس الكلام للعميل والمشروع: لو اتكتبوا جوه تبويب المنصة نفسها
+   (تبويب «بيانات المشروع» في التدرج) والخانة اللي فوق فاضية، نسحبهم لفوق
+   بدل ما الحفظ يكتب فاضي ويصفّر اللي في التبويب */
+function metaFromTabs(){
+  const fill=(id,field)=>{
+    const inp=$(field); if(!inp||inp.value.trim()) return 0;
+    const d=docOf('gradation'); if(!d) return 0;
+    const el=d.getElementById(id); if(!el) return 0;
+    const v=String(el.value||'').trim(); if(!v) return 0;
+    inp.value=v; return 1;
+  };
+  let n=0;
+  ['projectName','projectName1557'].forEach(id=>{ n+=fill(id,'proj'); });
+  ['clientName','clientName1557'].forEach(id=>{ n+=fill(id,'client'); });
+  return n;
+}
 function saveCurrentSample(){
   try{
     let code=$('code').value.trim();
@@ -969,6 +985,7 @@ function saveCurrentSample(){
       if(code){ $('code').value=code; ST.code=code; updateMini(); }
     }
     if(!code){ flash('اكتب كود العينة الأول'); $('code').focus(); return; }
+    try{ metaFromTabs(); }catch(e){}
     try{ applyToAll(); }catch(e){}
     try{ recalcAll(); }catch(e){}
     const arr=logRead();
@@ -1157,6 +1174,24 @@ function hideInnerLogs(t,doc){
   doc.head.appendChild(st);
 }
 
+/* ══════════════════ زرار الحفظ اللي جوه المنصة نفسها ══════════════════
+   كل منصة أصلية فيها زرار «حفظ في سجل العينات» جوه التبويب (btn-log-save في
+   التدرج، logsave في البروكتور). الزرار ده كان بيحفظ في سجل المنصة القديم
+   (IndexedDB خاص بيها) — والتبويب السادس بيقرا سجل المنصة الموحدة بس،
+   فالعينة كانت بتتحفظ فعلًا وتفضل مستخبية. بقى بيحفظ في سجل المنصة الموحدة. */
+const INNER_SAVE_SEL='.btn-log-save,.logsave';
+function wireInnerSave(t,doc){
+  if(!doc) return;
+  let list=[];
+  try{ list=[...doc.querySelectorAll(INNER_SAVE_SEL)]; }catch(e){ return; }
+  list.forEach(b=>{
+    if(b.__qlpSave) return;
+    b.__qlpSave=1;
+    try{ b.removeAttribute('onclick'); }catch(e){}
+    b.onclick=function(ev){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } saveFromTab(t); return false; };
+  });
+}
+
 (function init(){
   try{
     const s=JSON.parse(localStorage.getItem(LS)||'{}');
@@ -1194,6 +1229,7 @@ function hideInnerLogs(t,doc){
       try{ if(idToTab[id]!=='classification') baseOf(idToTab[id]); }catch(e){}
       /* إخفاء السجلات الداخلية جوه المنصات (من غير أي لمس لكود المنصة) */
       try{ hideInnerLogs(idToTab[id], f.contentDocument); }catch(e){}
+      try{ wireInnerSave(idToTab[id], f.contentDocument); }catch(e){}
       try{ wireMarks(f.contentDocument); }catch(e){}
       if(ST.code||ST.project||ST.client||ST.date) setTimeout(applyToAll,200);
       left--;
