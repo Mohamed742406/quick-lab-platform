@@ -206,42 +206,136 @@ function readProctor(){
   const raw=(d.getElementById('resultBox1557')||{}).textContent||'';
   return {mdd:main[0], omc:main[1], mddCorr:corr[0], omcCorr:corr[1], raw:raw};
 }
-/* ── تمرير البيانات بين التبويبات (تدفق العمل) ──
-   1) أتربيرج ← التدرج: LL و PL يدخلوا التدرج فيطلع التصنيف كامل
-   2) التدرج + أتربيرج ← البروكتور: نسبة الخشن والنااعم والتصنيف
-*/
-function syncChain(){
-  const dg=docOf('gradation'), da=docOf('atterberg'), dp=docOf('proctor');
-  let did=[];
+/* ══════════════════ ربط التبويبات ببعضها ══════════════════
+   كل رقم بيتكرر في أكتر من تبويب بيتسحب من مصدره:
+   1) أتربيرج D4318 ← التدرج D6913 (LL و PL)
+   2) التدرج D6913 ← البروكتور D1557/D698 (Pc بتاعة تصحيح D4718 حسب منخل الطريقة،
+      والمار No.200، والتصنيف، و LL/PI)
+   3) التدرج + أتربيرج ← التصنيف (عن طريق qlp_bridge_v1)
+   القاعدة: الرقم اللي المستخدم كتبه بإيده مانلمسوش. الرقم اللي سحبناه إحنا بنحدّثه
+   لما المصدر يتغير. زرار «مزامنة بين التبويبات» بيفرض السحب (force). */
+const PC_SIEVE={
+  A:{mm:4.75,label:'No. 4 (4.75 مم)'},
+  B:{mm:9.5, label:'3/8 بوصة (9.5 مم)'},
+  C:{mm:19,  label:'3/4 بوصة (19 مم)'}
+};
+/* نفس افتراضي منصة البروكتور: 1557 = C و 698 = A */
+const PROC_METHOD_DEFAULT={'1557':'C','698':'A'};
+function procMethod(dp,p){
+  let v='';
+  try{ const el=dp.getElementById('compactionMethod'+p); v=el?String(el.value||'').trim().toUpperCase():''; }catch(e){}
+  return PC_SIEVE[v]?v:(PROC_METHOD_DEFAULT[String(p)]||'C');
+}
+/* نسبة المار من منخل معيّن حسب التدرج المحسوب في التبويب */
+function gradPassing(g,mm){
+  if(!g) return NaN;
+  if(Array.isArray(g.rows)){
+    const r=g.rows.find(x=>isFinite(x.mm)&&Math.abs(x.mm-mm)<0.02);
+    if(r&&isFinite(r.pass)) return r.pass;
+  }
+  if(Math.abs(mm-4.75)<0.01&&isFinite(g.p4)) return g.p4;
+  if(Math.abs(mm-19)<0.01&&isFinite(g.p19)) return g.p19;
+  return NaN;
+}
+/* بيكتب رقم مسحوب من تبويب تاني، ويسيبه لو المستخدم عدّله بإيده */
+function autoSet(doc,id,val,force){
+  if(!doc) return false;
+  const el=doc.getElementById(id); if(!el) return false;
+  const v=String(val==null?'':val).trim();
+  if(v==='') return false;
+  const cur=String(el.value==null?'':el.value).trim();
+  const auto=(el.dataset&&el.dataset.auto!=null)?String(el.dataset.auto):'';
+  if(!force && cur!=='' && cur!==auto) return false;      /* مكتوب بإيده — مانلمسوش */
+  if(cur===v){ if(el.dataset) el.dataset.auto=v; return false; }
+  el.value=v;
+  if(el.dataset) el.dataset.auto=v;
+  try{ el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+  return true;
+}
+/* سطر صغير تحت الخانة يقول الرقم جاي منين */
+function linkNote(doc,id,host,text,after){
+  if(!doc||!host||!host.parentNode) return;
+  let el=doc.getElementById(id);
+  if(!el){
+    el=doc.createElement('div'); el.id=id;
+    el.style.cssText='font-size:11px;line-height:1.65;margin:6px 0 0;padding:5px 8px;border-radius:6px;background:#eef4ff;border:1px solid #cddcf5;color:#1b3a6b;font-weight:700';
+    if(after) host.parentNode.insertBefore(el,host.nextSibling);
+    else host.parentNode.insertBefore(el,host);
+  }
+  if(el.textContent!==text) el.textContent=text;
+}
+function syncLinks(force){
+  const dg=docOf('gradation'), dp=docOf('proctor');
+  let dc=null;
+  try{ const cf=$('f-classification'); dc=(cf&&cf.contentDocument&&cf.contentDocument.body)?cf.contentDocument:null; }catch(e){}
+  const did=[];
+  const a=readAtterberg(), g=readGradation();
   /* 1) أتربيرج ← التدرج */
-  const a=readAtterberg();
-  if(dg&&REQ.g&&a&&isFinite(a.ll)){
-    setField(dg,['ll','ss_ll'],String(a.ll));
-    if(isFinite(a.pl)) setField(dg,['pl','ss_pl'],String(a.pl));
-    try{ if(typeof dg.defaultView.calculate==='function') dg.defaultView.calculate(); did.push('LL/PL للتدرج'); }catch(e){}
+  if(dg&&a&&isFinite(a.ll)){
+    let n=0;
+    if(autoSet(dg,'ll',a.ll,force)) n++;
+    if(isFinite(a.pl)&&autoSet(dg,'pl',a.pl,force)) n++;
+    if(autoSet(dg,'ss_ll',a.ll,force)) n++;
+    if(isFinite(a.pl)&&autoSet(dg,'ss_pl',a.pl,force)) n++;
+    if(n) did.push('LL/PL للتدرج');
   }
-  /* 2) التدرج ← البروكتور */
-  const g=readGradation();
-  if(dp&&REQ.p&&g&&isFinite(g.p200)){
-    const pass19=isFinite(g.p19)?g.p19:(()=>{ const r=g.rows.find(x=>Math.abs(x.mm-19)<0.001); return r?r.pass:NaN; })();
-    const pc=isFinite(pass19)?(100-pass19):NaN;
+  if(dg){
+    const host=dg.getElementById('ll')?dg.getElementById('ll').closest('.seg'):null;
+    const hasLL=!!(a&&isFinite(a.ll));
+    if(host) linkNote(dg,'qlpNoteLL',host,hasLL
+      ? '🔗 حد السيولة LL وحد اللدونة PL مسحوبين أوتوماتيك من تبويب أتربيرج D4318 — تقدر تعدّلهم بإيدك هنا.'
+      : '🔗 حد السيولة LL وحد اللدونة PL بيتسحبوا أوتوماتيك من تبويب أتربيرج D4318 أول ما تحسبهم هناك.','after');
+  }
+  /* 2) التدرج ← البروكتور (بما فيه تصحيح D4718) */
+  if(dp&&g&&isFinite(g.p200)){
+    let n=0;
     ['1557','698'].forEach(p=>{
-      if(isFinite(pc)){ setField(dp,['percentRetained34in'+p],pc.toFixed(1)); setField(dp,['pcVal'+p],pc.toFixed(1)); }
-      setField(dp,['percentPassingNo200'+p],g.p200.toFixed(1));
-      setField(dp,['pfVal'+p],g.p200.toFixed(1));
-      if(a&&isFinite(a.ll)) setField(dp,['liquidLimit'+p],String(Math.round(a.ll)));
-      if(a&&isFinite(a.pi)) setField(dp,['plasticityIndex'+p],String(Math.round(a.pi)));
-      if(g.uscs) setField(dp,['soilClassification'+p],g.uscs+(g.uscsName?(' - '+g.uscsName):''));
-      if(g.aashto) setField(dp,['aashtoClass'+p],g.aashto);
-      try{ if(typeof dp.defaultView.calcAll==='function') dp.defaultView.calcAll(p); }catch(e){}
+      const method=procMethod(dp,p), sv=PC_SIEVE[method];
+      const pass=gradPassing(g,sv.mm);
+      const pc=isFinite(pass)?Math.round((100-pass)*10)/10:NaN;
+      if(isFinite(pc)&&autoSet(dp,'pcVal'+p,pc.toFixed(1),force)) n++;
+      const pass19=gradPassing(g,19);
+      if(isFinite(pass19)) autoSet(dp,'percentRetained34in'+p,(100-pass19).toFixed(1),force);
+      autoSet(dp,'percentPassingNo200'+p,g.p200.toFixed(1),force);
+      if(a&&isFinite(a.ll)) autoSet(dp,'liquidLimit'+p,String(Math.round(a.ll)),force);
+      if(a&&isFinite(a.pi)) autoSet(dp,'plasticityIndex'+p,String(Math.round(a.pi)),force);
+      if(g.uscs&&g.uscs!=='—') autoSet(dp,'soilClassification'+p,g.uscs+(g.uscsName?(' - '+g.uscsName):''),force);
+      if(g.aashto&&g.aashto!=='—') autoSet(dp,'aashtoClass'+p,g.aashto,force);
+      /* سطر المصدر تحت جدول تصحيح D4718 */
+      const tb=dp.getElementById('d4718Table'+p);
+      const pcEl=dp.getElementById('pcVal'+p);
+      const cur=pcEl?String(pcEl.value||'').trim():'';
+      const auto=(pcEl&&pcEl.dataset&&pcEl.dataset.auto!=null)?String(pcEl.dataset.auto):'';
+      const manual=(cur!==''&&cur!==auto);
+      let msg;
+      if(!isFinite(pc)){
+        msg='مفيش تدرج محسوب للعينة دي — اكتب Pc بإيدك. منخل التصحيح للطريقة '+method+' هو '+sv.label+'.';
+      }else if(manual){
+        msg='Pc = '+cur+'% مكتوبة بإيدك. اللي جاي من التدرج (المار من '+sv.label+') = '+pass.toFixed(1)+'% يعني Pc = '+pc.toFixed(1)+'% — امسح الخانة لو عايز ترجع لرقم التدرج.';
+      }else{
+        msg='Pc مسحوبة من تدرج العينة '+(ST.code||'(بدون كود)')+': المار من '+sv.label+' = '+pass.toFixed(1)+'% ← المحجوز Pc = '+pc.toFixed(1)+'% ، والناعم Pf = '+(100-pc).toFixed(1)+'% (الطريقة '+method+'). تقدر تعدّلها بإيدك.';
+      }
+      if(tb) linkNote(dp,'qlpNotePc'+p,tb,'🔗 '+msg,'after');
     });
-    did.push('نسب التدرج للبروكتور');
+    if(n) did.push('نسب التدرج للبروكتور');
   }
+  /* 3) سطر المصدر في تبويب التصنيف */
+  if(dc&&dc.body){
+    linkNote(dc,'qlpNoteCls',dc.body.firstChild,'🔗 الأرقام دي مسحوبة أوتوماتيك من تبويب التدرج D6913 (مار No.4 وNo.10 وNo.40 وNo.200 و Cu و Cc) ومن تبويب أتربيرج D4318 (LL و PL).','before');
+  }
+  return did;
+}
+/* زرار «مزامنة بين التبويبات»: بيفرض السحب حتى لو فيه رقم مكتوب بإيد المستخدم */
+function syncChain(){
+  const did=syncLinks(true);
+  try{ recalcAll(); }catch(e){}
   refreshResults();
   flash(did.length?('تمت المزامنة: '+did.join(' · ')):'مفيش بيانات كفاية للمزامنة');
 }
 function refreshResults(){
   let g=null,a=null,p=null;
+  /* أول حاجة: اسحب الأرقام اللي جاية من تبويب تاني (لو المصدر فيه بيانات) */
+  try{ syncLinks(false); }catch(e){}
   try{ g=readGradation(); }catch(e){}
   try{ a=readAtterberg(); }catch(e){}
   try{ p=readProctor(); }catch(e){}
@@ -987,6 +1081,9 @@ function saveCurrentSample(){
     if(!code){ flash('اكتب كود العينة الأول'); $('code').focus(); return; }
     try{ metaFromTabs(); }catch(e){}
     try{ applyToAll(); }catch(e){}
+    /* قبل الحفظ: اسحب النسب اللي جاية من التدرج (زي Pc بتاعة تصحيح D4718)
+       لو الخانة فاضية — من غير ما نمسح رقم كتبه بإيده */
+    try{ syncLinks(false); }catch(e){}
     try{ recalcAll(); }catch(e){}
     const arr=logRead();
     const old=arr.find(s=>s.code===code);
@@ -1180,6 +1277,16 @@ function hideInnerLogs(t,doc){
    (IndexedDB خاص بيها) — والتبويب السادس بيقرا سجل المنصة الموحدة بس،
    فالعينة كانت بتتحفظ فعلًا وتفضل مستخبية. بقى بيحفظ في سجل المنصة الموحدة. */
 const INNER_SAVE_SEL='.btn-log-save,.logsave';
+/* تغيير طريقة الدمك في البروكتور بيغيّر منخل التصحيح — بنعيد السحب */
+function wireProcMethods(dp){
+  if(!dp) return;
+  ['1557','698'].forEach(p=>{
+    const el=dp.getElementById('compactionMethod'+p);
+    if(!el||el.__qlpMethod) return;
+    el.__qlpMethod=1;
+    el.addEventListener('change',()=>{ setTimeout(()=>{ try{ syncLinks(false); refreshResults(); }catch(e){} },200); });
+  });
+}
 function wireInnerSave(t,doc){
   if(!doc) return;
   let list=[];
@@ -1241,6 +1348,7 @@ function wireInnerSave(t,doc){
   let wireTries=0;
   const wireTimer=setInterval(()=>{
     ['gradation','atterberg','proctor'].forEach(t=>{ try{ wireInnerSave(t,docOf(t)); }catch(e){} });
+    try{ wireProcMethods(docOf('proctor')); }catch(e){}
     if(++wireTries>=40) clearInterval(wireTimer);
   },1000);
   setInterval(()=>{ if(document.querySelector('#tabs button.active')?.dataset.t==='summary') refreshResults(); },4000);
