@@ -25,7 +25,7 @@
         <div class="tpl-card selected" id="tpl_1" onclick="selectTemplate(1)">
           <div class="tpl-icon">🏛️</div>
           <div class="tpl-name">مختبر رسمي</div>
-          <div class="tpl-desc">ISO 17025 — تفاصيل كاملة + توقيعات + مراجعة جودة</div>
+          <div class="tpl-desc">تفاصيل كاملة + توقيعات + مراجعة جودة</div>
         </div>
         <div class="tpl-card" id="tpl_2" onclick="selectTemplate(2)">
           <div class="tpl-icon">⚡</div>
@@ -158,7 +158,7 @@
         </div>
 
         <div style="margin-top:16px;background:#e8f5e9;border-radius:8px;padding:12px;font-size:12px;color:#1F6B3A">
-          <b>ملاحظة ISO 17025:</b> بيانات العميل واسم المشروع تظهر فقط في تبويب التقرير النهائي. صفحة الاختبار لا تحتوي معلومات تعريف العميل.
+          <b>ملاحظة:</b> بيانات العميل واسم المشروع تظهر فقط في تبويب التقرير النهائي. صفحة الاختبار لا تحتوي معلومات تعريف العميل.
         </div>
       </div>
     </div>
@@ -831,7 +831,7 @@
       <table style="width:100%;border-collapse:collapse;margin-bottom:2mm">
         <tr>
           <td style="width:30%;font-size:8pt;color:#444;vertical-align:top">
-            <div style="font-weight:700;font-size:9pt;color:#1a1a1a">MATERIALS AND DESIGN</div>
+            
             <div style="font-size:7pt;color:#777"></div>
           </td>
           <td style="text-align:center;vertical-align:middle">
@@ -914,10 +914,10 @@
       </table>
 
       <!-- ── TWO-COLUMN LAYOUT: TABLE LEFT, CHART RIGHT ── -->
-      <div style="display:flex;gap:2mm;margin-bottom:1.5mm;align-items:flex-start">
+      <div style="display:flex;gap:2mm;margin-bottom:1.5mm;align-items:stretch">
 
         <!-- Sieve Analysis Table -->
-        <div style="flex:1;min-width:0">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column">
           <div style="background:#1A3A6B;color:#fff;font-size:7.5pt;font-weight:700;padding:1mm 3mm;margin-bottom:0.5mm;letter-spacing:.5px">SIEVE ANALYSIS DATA TABLE</div>
           <table id="rpt_sieveTable" style="width:100%;border-collapse:collapse;font-size:7pt">
             <thead>
@@ -943,10 +943,10 @@
         </div>
 
         <!-- Gradation Chart -->
-        <div style="flex:1.3;min-width:0">
+        <div style="flex:1.1;min-width:0;display:flex;flex-direction:column">
           <div style="background:#1A3A6B;color:#fff;font-size:7.5pt;font-weight:700;padding:1mm 3mm;margin-bottom:0.5mm;letter-spacing:.5px">GRAIN SIZE DISTRIBUTION CURVE</div>
-          <div style="border:0.5px solid #ccc;border-radius:3px;overflow:hidden;background:#fafafa;min-height:88mm;">
-            <div id="reportChartDiv" style="width:100%;height:88mm;"></div>
+          <div style="border:0.5px solid #ccc;border-radius:3px;overflow:hidden;background:#fafafa;flex:1;min-height:88mm;">
+            <div id="reportChartDiv" style="width:100%;height:100%;min-height:88mm;"></div>
           </div>
         </div>
       </div>
@@ -969,7 +969,7 @@
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Date: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
             </td>
             <td style="width:33%;border:0.5px solid #bbb;padding:2mm 3mm;vertical-align:top">
-              <div style="font-weight:700;color:#1A3A6B;margin-bottom:3mm;text-align:center">Independent Technical Reviewer<br><span style="font-weight:400;color:#666;font-size:7pt">ISO 17025</span></div>
+              <div style="font-weight:700;color:#1A3A6B;margin-bottom:3mm;text-align:center">Independent Technical Reviewer</div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Name: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Signature: <span style="border-bottom:0.5px solid #888;display:inline-block;width:22mm">&nbsp;</span></div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Date: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>

@@ -1040,7 +1040,7 @@ function exportToExcel(template){
     ws.mergeCells(R,1,R,6);
     const isoRow=ws.getRow(R);isoRow.height=20;
     const isoC=isoRow.getCell(1);
-    isoC.value='This report complies with ISO/IEC 17025 requirements. Results are valid only for the tested sample.';
+    isoC.value='Results are valid only for the tested sample.';
     isoC.font=font(false,9,'888888');isoC.alignment=aln('center','middle',true);
     isoC.border=bdr(C.border);isoRow.commit();R++;
   }

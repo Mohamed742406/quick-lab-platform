@@ -903,9 +903,11 @@ body.ltr .equip-table td {
   display: flex;
   gap: 4px;
   margin-bottom: 3px;
-  align-items: flex-start;
+  align-items: stretch;
 }
-.rpt-pl-side { flex: 1; min-width: 0; }
+.rpt-pl-side { flex: 1; min-width: 0; display:flex; flex-direction:column; }
+.rpt-pl-side .rpt-pl-table { flex:1 1 auto; height:100%; }
+.rpt-pl-side .rpt-pl-table td { height:auto; }
 .rpt-charts-side {
   flex: 1.2;
   min-width: 0;
@@ -930,9 +932,10 @@ body.ltr .equip-table td {
 }
 .rpt-pl-table td {
   border: 1px solid #555;
-  padding: 2px 4px;
+  padding: 9px 5px;
   font-size: 8px;
 }
+.rpt-pl-side .rpt-pl-table { height:100%; }
 .rpt-pl-table td.row-lbl {
   background: #f0f0f0;
   font-weight: 600;
@@ -1332,6 +1335,12 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .modal-actions .btn { padding: 8px 18px; font-size: 13px; }
 </style>
+<style id="rpt-pl-fill">
+.rpt-pl-side{display:flex!important;flex-direction:column!important}
+.rpt-pl-side .rpt-pl-table{height:100%!important;flex:1 1 auto!important}
+.rpt-pl-side .rpt-pl-table tbody tr{height:auto}
+.rpt-pl-side .rpt-pl-table td{padding:9px 5px!important;line-height:1.5}
+</style>
 </head>
 <body>
 
@@ -1350,7 +1359,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
 <header class="app-header" id="appHeader">
   <!-- Logo + bilingual title — left side -->
   <div class="header-logo">
-    <span class="lab-name">Materials and Design Laboratory</span>
+    <span class="lab-name"></span>
     <span class="app-title-ar" data-i18n="appTitle">حساب حدود أتربيرج — ASTM D4318</span>
     <span class="app-title-en" data-i18n="appTitleEn">Atterberg Limits Calculator — ASTM D4318</span>
   </div>
@@ -1487,7 +1496,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
   <div class="section-card">
     <div class="section-header">
       <span class="section-icon">🌡</span>
-      <span data-i18n="sec_env">A) ظروف البيئة — Environmental Conditions (ISO 17025 §5.3)</span>
+      <span data-i18n="sec_env">A) ظروف البيئة — Environmental Conditions</span>
     </div>
     <div class="section-body">
       <div class="form-grid form-grid-4">
@@ -1525,7 +1534,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
   <div class="section-card">
     <div class="section-header">
       <span class="section-icon">⚙</span>
-      <span data-i18n="sec_equip">B) تتبعية المعدات — Equipment Traceability (ISO 17025)</span>
+      <span data-i18n="sec_equip">B) تتبعية المعدات — Equipment &amp; Calibration</span>
     </div>
     <div class="section-body">
       <div class="data-table-wrapper">
@@ -2001,11 +2010,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
     <!-- REPORT HEADER -->
     <div class="rpt-header">
       <div class="rpt-header-top">
-        <div class="rpt-logo-cell">
-          <div class="rpt-logo-box">MAT.<br>&<br>DESIGN<br>LAB</div>
-        </div>
         <div class="rpt-title-cell">
-          <div class="lab-title">Materials and Design Laboratory</div>
           <div class="rpt-subtitle">ATTERBERG LIMITS TEST REPORT</div>
           <div class="rpt-std">ASTM D4318 — Standard Test Methods for Liquid Limit, Plastic Limit, and Plasticity Index of Soils</div>
         </div>
@@ -2044,7 +2049,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
       </div>
 
       <!-- SECTION 2 -->
-      <div class="rpt-section-title">2. EQUIPMENT TRACEABILITY (ISO 17025)</div>
+      <div class="rpt-section-title">2. EQUIPMENT &amp; CALIBRATION</div>
       <div class="rpt-info-grid">
         <div class="rpt-info-row">
           <div class="rpt-info-cell"><span class="lbl">Balance ID:</span><span class="val" id="rpt_balanceId"></span></div>
@@ -2295,12 +2300,12 @@ const i18n = {
     lbl_sieve: 'المنخل المار',
     prep_wet: 'رطب (Wet)',
     prep_dry: 'جاف (Dry)',
-    sec_env: 'أ) ظروف البيئة — Environmental Conditions (ISO 17025 §5.3)',
+    sec_env: 'أ) ظروف البيئة — Environmental Conditions',
     lbl_temp: 'درجة الحرارة',
     lbl_humidity: 'الرطوبة النسبية',
     lbl_testTime: 'وقت الاختبار',
     lbl_labRoom: 'موقع المختبر',
-    sec_equip: 'ب) تتبعية المعدات — Equipment Traceability (ISO 17025)',
+    sec_equip: 'ب) تتبعية المعدات — Equipment &amp; Calibration',
     col_device: 'الجهاز / Device',
     col_deviceId: 'الرقم التسلسلي / ID',
     col_calDue: 'تاريخ انتهاء المعايرة',
@@ -2385,12 +2390,12 @@ const i18n = {
     lbl_sieve: 'Passing Sieve',
     prep_wet: 'Wet',
     prep_dry: 'Dry',
-    sec_env: 'A) Environmental Conditions (ISO 17025 §5.3)',
+    sec_env: 'A) Environmental Conditions',
     lbl_temp: 'Temperature',
     lbl_humidity: 'Relative Humidity',
     lbl_testTime: 'Time of Test',
     lbl_labRoom: 'Lab Room / Location',
-    sec_equip: 'B) Equipment Traceability (ISO 17025)',
+    sec_equip: 'B) Equipment &amp; Calibration',
     col_device: 'Device',
     col_deviceId: 'ID / Serial No.',
     col_calDue: 'Calibration Due Date',
@@ -4070,7 +4075,7 @@ function addRemarksField() {
   auditDiv.innerHTML = `
     <div class="section-header" style="cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
       <span class="section-icon">🔍</span>
-      <span>Audit Log — ISO 17025</span>
+      <span>Audit Log</span>
       <span style="font-size:10px;opacity:0.7;margin-right:auto;">(سجل التدقيق)</span>
     </div>
     <div class="section-body" id="auditLogBody" style="display:none;max-height:200px;overflow-y:auto;padding:10px;">
@@ -4180,7 +4185,7 @@ function showLockModal() {
   overlay.id = 'lockModal';
   overlay.innerHTML = `
     <div class="modal-box">
-      <h3>🔒 ${currentLang === 'ar' ? 'قفل النتائج — ISO 17025' : 'Lock Results — ISO 17025'}</h3>
+      <h3>🔒 ${currentLang === 'ar' ? 'قفل النتائج' : 'Lock Results'}</h3>
       <label style="font-size:12px;font-weight:600;color:var(--secondary);">${currentLang === 'ar' ? 'اسم القافل:' : 'Locked by:'}</label>
       <input id="lockUser" type="text" placeholder="${currentLang === 'ar' ? 'الاسم...' : 'Your name...'}">
       <label style="font-size:12px;font-weight:600;color:var(--secondary);">${currentLang === 'ar' ? 'سبب القفل:' : 'Reason for lock:'}</label>
@@ -4409,12 +4414,12 @@ function validateEnvField(input, min, max, type) {
 
   const msgs = {
     temp: {
-      ar: `⚠ خارج النطاق المثالي [18–28°C] — ISO 17025 §5.3 (الاختبار صالح لكن يُسجَّل)`,
-      en: `⚠ Outside ideal range [18–28°C] — ISO 17025 §5.3 (test valid but record)`
+      ar: `⚠ خارج النطاق المثالي [18–28°C] §5.3 (الاختبار صالح لكن يُسجَّل)`,
+      en: `⚠ Outside ideal range [18–28°C] §5.3 (test valid but record)`
     },
     humidity: {
-      ar: `⚠ خارج النطاق المثالي [25–75%RH] — ISO 17025 §5.3 (يُسجَّل في التقرير)`,
-      en: `⚠ Outside ideal range [25–75%RH] — ISO 17025 §5.3 (record in report)`
+      ar: `⚠ خارج النطاق المثالي [25–75%RH] §5.3 (يُسجَّل في التقرير)`,
+      en: `⚠ Outside ideal range [25–75%RH] §5.3 (record in report)`
     }
   };
 
@@ -4454,7 +4459,7 @@ function updateFormNo() {
 }
 
 /* ==============================================================
-   CALIBRATION EXPIRY CHECK — ISO 17025 §6.4.13
+   CALIBRATION EXPIRY CHECK §6.4.13
    ============================================================== */
 function checkCalExpiry(inputId, statusId) {
   const input  = document.getElementById(inputId);
@@ -4526,7 +4531,7 @@ function checkAllCalibrations() {
     banner.style.background = '#fff5f5';
     banner.style.border = '1px solid #fca5a5';
     banner.style.color = '#dc2626';
-    banner.innerHTML = `⛔ ${currentLang === 'ar' ? 'معايرة منتهية الصلاحية' : 'Expired calibration'}: <strong>${expiredList.join(', ')}</strong> — ${currentLang === 'ar' ? 'لا يجوز استخدام المعدات بدون معايرة سارية (ISO 17025 §6.4.13)' : 'Equipment must not be used without valid calibration (ISO 17025 §6.4.13)'}`;
+    banner.innerHTML = `⛔ ${currentLang === 'ar' ? 'معايرة منتهية الصلاحية' : 'Expired calibration'}: <strong>${expiredList.join(', ')}</strong> — ${currentLang === 'ar' ? 'لا يجوز استخدام المعدات بدون معايرة سارية ( §6.4.13)' : 'Equipment must not be used without valid calibration ( §6.4.13)'}`;
   } else if (warnList.length > 0) {
     banner.style.display = 'flex';
     banner.style.background = '#fffbeb';
@@ -4665,11 +4670,11 @@ function showUserGuide() {
       <div class="guide-body">
 
         <h3>🔍 نظرة عامة على المنصة</h3>
-        <p>منصة متكاملة لإجراء اختبار حدود أتربيرج (Liquid Limit & Plastic Limit) وفق <strong>ASTM D4318</strong> مع الامتثال الكامل لمتطلبات <strong>ISO 17025</strong>.</p>
+        <p>منصة متكاملة لإجراء اختبار حدود أتربيرج (Liquid Limit & Plastic Limit) وفق <strong>ASTM D4318</strong> مع الامتثال الكامل لمتطلبات <strong></strong>.</p>
 
         <h3>📑 التبويبات الخمسة</h3>
         <div class="guide-step"><span class="step-num">1</span><div class="step-body"><strong>معلومات المشروع</strong><span>ادخل اسم المشروع، رقم التقرير، بيانات العميل، رقم العينة، وتاريخ الاختبار. طريقة التحضير (رطب/جاف) مطلوبة.</span></div></div>
-        <div class="guide-step"><span class="step-num">2</span><div class="step-body"><strong>البيئة والمعدات</strong><span>سجّل درجة الحرارة والرطوبة وتفاصيل المعدات مع تواريخ انتهاء المعايرة. هذا القسم ضروري لـ ISO 17025.</span></div></div>
+        <div class="guide-step"><span class="step-num">2</span><div class="step-body"><strong>البيئة والمعدات</strong><span>سجّل درجة الحرارة والرطوبة وتفاصيل المعدات مع تواريخ انتهاء المعايرة. هذا القسم ضروري لـ .</span></div></div>
         <div class="guide-step"><span class="step-num">3</span><div class="step-body"><strong>حد السيولة LL</strong><span>اختر الطريقة (A: ≥3 تجارب / B: تجربتان N بين 20-30). أدخل عدد الضربات وأوزان العلبة. الحسابات تلقائية والرسم البياني يظهر فوراً.</span></div></div>
         <div class="guide-step"><span class="step-num">4</span><div class="step-body"><strong>حد اللدونة PL</strong><span>أدخل بيانات التجربتين. يظهر مخطط كازاغراندي والتصنيف USCS تلقائياً في ملخص النتائج.</span></div></div>
         <div class="guide-step"><span class="step-num">5</span><div class="step-body"><strong>التقرير النهائي ★</strong><span>التقرير الجاهز للطباعة. يحتوي على جميع البيانات والرسوم والتوقيعات. اضغط "طباعة التقرير" للحصول على PDF.</span></div></div>
@@ -4688,7 +4693,7 @@ function showUserGuide() {
           <li>النتائج تُقرَّب لأقرب عدد صحيح وفق §20.4.</li>
         </ul>
 
-        <h3>🔒 نظام القفل — ISO 17025</h3>
+        <h3>🔒 نظام القفل</h3>
         <p>زر "قفل النتائج": يطلب اسم القافل + سبب القفل + كلمة مرور. بعد القفل لا يمكن تعديل أي بيانات. الفتح يتطلب نفس كلمة المرور. جميع العمليات تُسجَّل في سجل التدقيق (Audit Log).</p>
 
         <h3>💾 حفظ وتصدير البيانات</h3>
@@ -5038,7 +5043,7 @@ async function exportExcel() {
   ws.getRow(R).height = 30;
   ws.mergeCells(R, 1, R, 10);
   applyCell(R, 1,
-    'MATERIALS AND DESIGN LABORATORY — ATTERBERG LIMITS TEST REPORT — ASTM D4318',
+    'ATTERBERG LIMITS TEST REPORT — ASTM D4318',
     { bold:true, size:13, color:{argb:'FFFFFFFF'}, name:'Arial' },
     DARK, CENTER, BOLD_BORDER
   );
@@ -5083,7 +5088,7 @@ async function exportExcel() {
   // ══════════════════════════════════════════════════════════
   // SECTION 2 — ENVIRONMENT & EQUIPMENT
   // ══════════════════════════════════════════════════════════
-  sectionHeader(R, '2. ENVIRONMENT & EQUIPMENT TRACEABILITY (ISO 17025) — البيئة والمعدات');
+  sectionHeader(R, '2. ENVIRONMENT & EQUIPMENT TRACEABILITY — البيئة والمعدات');
   R++;
   infoRow(R, [
     { label: 'Temperature (°C)', value: temperature },
@@ -5505,7 +5510,7 @@ async function exportExcel() {
   ws.mergeCells(R, 1, R, 10);
   {
     const fc = ws.getCell(R, 1);
-    fc.value = `ELKASABY FOR MATERIALS AND DESIGN  |  ASTM D4318  |  ISO 17025  |  Generated: ${new Date().toLocaleString('en-GB')}`;
+    fc.value = `  ASTM D4318  |  Generated: ${new Date().toLocaleString('en-GB')}`;
     fc.font  = { italic:true, size:7.5, color:{argb:'FF94A3B8'}, name:'Arial' };
     fc.fill  = { type:'pattern', pattern:'solid', fgColor:{argb:'FFF8FAFC'} };
     fc.alignment = CENTER;
@@ -5556,7 +5561,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   setLang(restored ? (JSON.parse(localStorage.getItem(LS_KEY))?._lang || 'ar') : 'ar');
   updateBlowRangeLabel();
-  checkAllCalibrations(); // ISO 17025 calibration check on load
+  checkAllCalibrations(); //  calibration check on load
 
   // Pre-render flow chart so it's ready when user navigates to tab 3
   setTimeout(() => { renderFlowChart3(); }, 300);

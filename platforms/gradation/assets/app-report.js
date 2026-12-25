@@ -315,7 +315,7 @@ function _buildA4HTML(mode){
   ${secH('▌ 7 — AUTHORIZATION','1A3A6B')}
   <table style="width:100%;border-collapse:collapse;font-size:7.5pt;margin-bottom:1mm">
     <tr>
-      ${[['Quality Manager','1A3A6B'],['Technical Manager','1F6B3A'],['Independent Reviewer (ISO 17025)','5B2D8E']].map(([title,col])=>`
+      ${[['Quality Manager','1A3A6B'],['Technical Manager','1F6B3A'],['Independent Reviewer','5B2D8E']].map(([title,col])=>`
       <td style="width:33%;border:0.4px solid #c5d5e8;padding:1.5mm 2mm;vertical-align:top">
         <div style="font-weight:700;color:#${col};text-align:center;border-bottom:0.4px solid #dde;padding-bottom:1mm;margin-bottom:1.5mm;font-size:8pt">${title}</div>
         <div style="font-size:7pt;color:#555;margin-top:1mm">Name: <span style="border-bottom:0.4px solid #999;display:inline-block;width:28mm">&nbsp;</span></div>

@@ -1499,7 +1499,7 @@ function _imgFromCanvas(d,cv,u){
   im.style.cssText='max-width:100%;height:auto;display:block';
   return im;
 }
-function platReport(t){
+function platReport(t,W0){
   var f=document.getElementById('f-'+t); if(!f||!f.contentDocument) return null;
   var w=f.contentWindow, d=f.contentDocument, node=null;
   try{ if(!(t==='gradation' && w.__cap && w.__cap.length>800)) _prepPlatform(t); }catch(e){}
@@ -1530,6 +1530,14 @@ function platReport(t){
       if(el.parentNode) el.parentNode.replaceChild(sp, el);
     }
     Array.prototype.forEach.call(clone.querySelectorAll('button,.btn,.btn-calc,.no-print'), function(b){ if(b.parentNode) b.parentNode.removeChild(b); });
+    if(t==='gradation' && w.__png && w.__png.grad){
+      var gd=clone.querySelector('#reportChartDiv');
+      if(gd){ var gi=d.createElement('img'); gi.src=w.__png.grad; gi.style.cssText='width:100%;height:auto;display:block'; gd.innerHTML=''; gd.appendChild(gi); }
+    }
+    if(t==='proctor'){
+      var pi=clone.querySelector('#rp-chartImg');
+      if(pi){ if(w.__pngP){ pi.src=w.__pngP; } else if(pi.parentNode){ pi.parentNode.style.display='none'; } }
+    }
     if(t==='atterberg' && w.__png){
       var pmap={'flowChartReport':w.__png.flow2||w.__png.flow,'plasticityChartReport':w.__png.plast2||w.__png.plast};
       Array.prototype.forEach.call(clone.querySelectorAll('canvas'), function(cv){
@@ -1550,31 +1558,44 @@ function platReport(t){
     body=clone.outerHTML;
     Array.prototype.forEach.call(d.querySelectorAll('style'), function(x){ css+=x.textContent+'\n'; });
   }
-  var W=RPT_W[t]||794;
+  var W=W0||RPT_W[t]||794;
   var html='<!doctype html><html lang="ar" dir="'+dir+'"><head><meta charset="utf-8"><style>'+css+'</style>'
     +'<style>html,body{margin:0;background:#fff}body{width:'+W+'px;overflow-x:hidden}img{max-width:100%}</style></head><body>'+body+'</body></html>';
   return {html:html,w:W};
 }
 function _measureH(html,W){
-  var f=document.createElement('iframe');
-  f.style.cssText='position:fixed;left:-20000px;top:0;width:'+W+'px;height:900px;border:0;visibility:hidden';
-  document.body.appendChild(f);
-  var h=0;
-  try{
+  return new Promise(function(res){
+    var f=document.createElement('iframe');
+    f.style.cssText='position:fixed;left:-20000px;top:0;width:'+W+'px;height:900px;border:0;visibility:hidden';
+    document.body.appendChild(f);
     var d=f.contentDocument||f.contentWindow.document;
     d.open(); d.write(html); d.close();
-    var b=d.body, top=b.getBoundingClientRect().top, maxB=0;
-    for(var i=0;i<b.children.length;i++){
-      var el=b.children[i];
-      if(el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='LINK') continue;
-      var rc=el.getBoundingClientRect();
-      if(rc.height>0 && rc.bottom>maxB) maxB=rc.bottom;
+    function meas(){
+      var h=0;
+      try{
+        var b=d.body, top=b.getBoundingClientRect().top, maxB=0;
+        for(var i=0;i<b.children.length;i++){
+          var el=b.children[i];
+          if(el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='LINK') continue;
+          var rc=el.getBoundingClientRect();
+          if(rc.height>0 && rc.bottom>maxB) maxB=rc.bottom;
+        }
+        h=Math.ceil(maxB-top);
+        if(!h||h<200) h=Math.max(b.scrollHeight||0, d.documentElement.scrollHeight||0);
+      }catch(e){}
+      if(f.parentNode) f.parentNode.removeChild(f);
+      res(h||1000);
     }
-    h=Math.ceil(maxB-top);
-    if(!h||h<200) h=Math.max(b.scrollHeight||0, d.documentElement.scrollHeight||0);
-  }catch(e){}
-  if(f.parentNode) f.parentNode.removeChild(f);
-  return h||1000;
+    var imgs=[].slice.call((d.images||[]));
+    var n=imgs.length, done=0, fired=false;
+    function fin(){ if(fired) return; fired=true; setTimeout(meas,60); }
+    if(!n){ setTimeout(fin,90); return; }
+    imgs.forEach(function(im){
+      if(im.complete){ if(++done>=n) fin(); }
+      else { im.onload=im.onerror=function(){ if(++done>=n) fin(); }; }
+    });
+    setTimeout(fin,1800);
+  });
 }
 function lhHead(){
   var o=lhRead(); var im=o&&o.h;
@@ -1584,17 +1605,44 @@ function lhHead(){
   var W=Math.round(718*sc);
   return {html:'<div class="lh" style="width:'+W+'px;margin:0 auto 5px"><img src="'+im.src+'" alt=""></div>',h:Math.round(H*sc)};
 }
+function _fitReport(t,lhH){
+  var avail=Math.max(300,972-lhH);
+  var W0=RPT_W[t]||794, Wmin=Math.round(W0*0.74);
+  var r0=platReport(t,W0); if(!r0) return Promise.resolve(null);
+  function rend(W,H){ return H*718/W; }
+  return _measureH(r0.html,W0).then(function(H0){
+    if(rend(W0,H0)>=avail-4) return {r:r0,W:W0,H:H0,S:Math.min(718/W0,avail/H0)};
+    var rMin=platReport(t,Wmin);
+    return _measureH(rMin.html,Wmin).then(function(Hmin){
+      if(rend(Wmin,Hmin)<=avail+2) return {r:rMin,W:Wmin,H:Hmin,S:Math.min(718/Wmin,avail/Hmin)};
+      var lo=Wmin, hi=W0, best=null;
+      function step(){
+        if(hi-lo<8) return Promise.resolve(best);
+        var mid=Math.round((lo+hi)/2);
+        var rm=platReport(t,mid);
+        return _measureH(rm.html,mid).then(function(Hm){
+          if(rend(mid,Hm)<=avail+2){ best={r:rm,W:mid,H:Hm}; hi=mid; } else { lo=mid; }
+          return step();
+        });
+      }
+      return step().then(function(b){
+        if(!b) b={r:rMin,W:Wmin,H:Hmin};
+        return {r:b.r,W:b.W,H:b.H,S:Math.min(718/b.W, avail/b.H)};
+      });
+    });
+  });
+}
 function rptFull(t,title,no){
-  var cap='<div class="pgcap"><b>تقرير '+title.n+' — '+title.t+'</b><span>'+title.c+'</span></div>';
+  var cap='<div class="pgcap"><b>Report '+title.n+' — '+title.t+'</b><span>'+title.c+'</span></div>';
   var lh=lhHead();
-  var r=platReport(t);
-  if(!r) return '<section class="pgwrap">'+cap+lh.html+'<div class="rp-miss">التقرير مش جاهز — احسب النتايج في التبويب الأول.</div></section>';
-  var H=_measureH(r.html,r.w)+30;
-  var S=Math.min(718/r.w, Math.max(420,930-lh.h)/H);
-  var H2=Math.ceil(H*S);
-  return '<section class="pgwrap">'+cap+lh.html
-    +'<div class="pgsc" style="height:'+H2+'px;width:'+Math.round(r.w*S)+'px"><iframe class="pgf" style="width:'+r.w+'px;height:'+H+'px;transform:scale('+S+');transform-origin:top right" srcdoc="'+_esc(r.html)+'"></iframe></div>'
-    +'<div class="pgno">'+no+'</div></section>';
+  return _fitReport(t,lh.h).then(function(f){
+    if(!f) return '<section class="pgwrap">'+cap+lh.html+'<div class="rp-miss">التقرير مش جاهز — احسب النتايج في التبويب الأول.</div></section>';
+    var r=f.r, H=f.H+24, S=f.S, H2=Math.ceil(H*S);
+    try{ (window.__FIT=window.__FIT||[]).push([t,f.W,f.H,Math.round(S*1000)/1000,H2,Math.round(r.w*S)]); }catch(e){}
+    return '<section class="pgwrap">'+cap+lh.html
+      +'<div class="pgsc" style="height:'+H2+'px;width:'+Math.round(r.w*S)+'px"><iframe class="pgf" style="width:'+r.w+'px;height:'+H+'px;transform:scale('+S+');transform-origin:top right" srcdoc="'+_esc(r.html)+'"></iframe></div>'
+      +'<div class="pgno">'+no+'</div></section>';
+  });
 }
 function _snap(w,cv){
   try{ if(!cv) return '';
@@ -1621,6 +1669,14 @@ function _prepPlatform(t){
   try{ if(!w.__printHooked){ w.__printHooked=1; w.print=function(){}; } }catch(e){}
   try{
     if(t==='gradation'){
+      w.__png={};
+      try{
+        if(typeof w.updateReportChart==='function') w.updateReportChart();
+        var gdiv=w.document.getElementById('reportChartDiv');
+        if(w.Plotly && gdiv && w.Plotly.toImage){
+          w.Plotly.toImage(gdiv,{format:'png',width:1100,height:800,scale:2}).then(function(u){ w.__png.grad=u; }).catch(function(){});
+        }
+      }catch(e){}
       w.__cap='';
       w.open=function(){ return {document:{open:function(){},write:function(h){ w.__cap+=h; },close:function(){}}, focus:function(){}, print:function(){}, closed:false}; };
       if(typeof w.printReport==='function') w.printReport();
@@ -1663,66 +1719,143 @@ function _buildCombinedReport(){
   if(!(s.g||s.a||s.p)){ flash('علّم على اختبار واحد على الأقل'); return; }
   try{ refreshResults(); }catch(e){}
   var sel=[];
-  if(s.g) sel.push(['gradation',{n:'١',t:'التدرج الحبيبي',c:'ASTM D6913'}]);
-  if(s.a) sel.push(['atterberg',{n:'٢',t:'حدود أتربيرج',c:'ASTM D4318'}]);
-  if(s.p) sel.push(['proctor',{n:'٣',t:'البروكتور',c:'ASTM D1557 / D698'}]);
-  var AR=['','١','٢','٣','٤','٥','٦','٧','٨','٩','١٠'];
+  if(s.g) sel.push(['gradation',{n:'1',t:'Gradation',c:'ASTM D6913'}]);
+  if(s.a) sel.push(['atterberg',{n:'2',t:'Atterberg Limits',c:'ASTM D4318'}]);
+  if(s.p) sel.push(['proctor',{n:'3',t:'Proctor',c:'ASTM D1557 / D698'}]);
   var N=sel.length+1;
-  function pgno(i){ return 'صفحة '+AR[i]+' من '+AR[N]; }
-  var secs=sel.map(function(x,i){ return rptFull(x[0],x[1],pgno(i+2)); }).join('');
+  function pgno(i){ return 'Page '+i+' of '+N; }
+  var secsP=Promise.all(sel.map(function(x,i){ return rptFull(x[0],x[1],pgno(i+2)); }));
   var meta=[
-    ST.code?['كود العينة',ST.code]:null,
-    ST.project?['المشروع',ST.project]:null,
-    ST.client?['العميل',ST.client]:null,
-    ST.date?['التاريخ',ST.date]:null
+    ST.code?['Sample Code',ST.code]:null,
+    ST.project?['Project',ST.project]:null,
+    ST.client?['Client',ST.client]:null,
+    ST.date?['Date',ST.date]:null
   ].filter(Boolean);
-  var RS=(window.__RES||{});
-  function _kv(l,v){ return (v===''||v===null||v===undefined)?null:('<span class="sv">'+l+'</span> <b>'+v+'</b>'); }
-  var sumRows=[];
+  /* ═══ ملخص الغلاف: كل قيمة بتتقرأ من نفس التقرير اللي التبويب بيطبعه ═══
+     مفيش إعادة حساب ولا مصدر تاني: بنقرأ نود الـDOM بتاع التقرير نفسه.
+     أي خانة مش موجودة في التقرير بتتحط «—». */
+  function _cw(t){ var f=document.getElementById('f-'+t); return (f&&f.contentWindow)?f.contentWindow:null; }
+  function _t(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim(); }
+  function _norm(k){
+    return String(k||'').replace(/[\u2080-\u2089]/g,function(c){ return String(c.charCodeAt(0)-0x2080); })
+      .replace(/\u1D64/g,'u').replace(/\u00A0/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+  }
+  function _rowMap(w,tbId){
+    var out={};
+    try{
+      var tb=w.document.getElementById(tbId); if(!tb) return out;
+      Array.prototype.forEach.call(tb.querySelectorAll('tr'), function(tr){
+        var c=tr.children; if(!c||c.length<2) return;
+        var k=_t(c[0].textContent); if(!k) return;
+        out[_norm(k)]=_t(c[1].textContent);
+        if(c.length===3){ out[_norm(k)+'__note']=_t(c[2].textContent); }
+        else if(c.length>=4){
+          for(var i=2;i+1<c.length;i+=2){
+            var k2=_t(c[i].textContent);
+            if(k2) out[_norm(k2)]=_t(c[i+1].textContent);
+          }
+        }
+      });
+    }catch(e){}
+    return out;
+  }
+  function _byId(w,id){ try{ var el=w.document.getElementById(id); return el?_t(el.textContent):''; }catch(e){ return ''; } }
+  function _cell(k,v,u,sub){
+    var val=(v===''||v==null)?'—':String(v);
+    return '<div class="cov-cell"><span class="k">'+k+'</span>'
+      +'<span class="v" dir="ltr">'+val+(u?(' <small class="u">'+u+'</small>'):'')+'</span>'
+      +(sub?('<span class="s">'+sub+'</span>'):'')+'</div>';
+  }
+  var blocks=[];
   if(s.g){
-    var gg=RS.g||{};
-    var gp=[_kv('Cu',isFinite(gg.cu)?fmt(gg.cu,2):''),_kv('Cc',isFinite(gg.cc)?fmt(gg.cc,2):''),
-            _kv('المار #200',isFinite(gg.p200)?fmt(gg.p200,1)+'%':''),_kv('USCS',gg.uscs||''),_kv('AASHTO',gg.aashto||'')].filter(Boolean);
-    sumRows.push(['التدرج الحبيبي','D6913',gp.length?gp.join(' · '):'غير مُسجَّل']);
+    var wg=_cw('gradation'), GR=(wg&&wg.document.getElementById('rpt_classBody'))?_rowMap(wg,'rpt_classBody'):{};
+    var uscsCode=GR['uscs']||'', uscsName=GR['uscs__note']||'';
+    if(uscsName===uscsCode) uscsName='';
+    blocks.push({n:'1',t:'Gradation',c:'ASTM D6913',cells:[
+      _cell('USCS Classification',uscsCode,'',uscsName),
+      _cell('AASHTO',GR['aashto']||'','',GR['aashto__note']||''),
+      _cell('D10',GR['d10']||'','mm'),
+      _cell('D30',GR['d30']||'','mm'),
+      _cell('D60',GR['d60']||'','mm'),
+      _cell('Cu',GR['cu']||'',''),
+      _cell('Cc',GR['cc']||'',''),
+      _cell('% Gravel',GR['% gravel']||'',''),
+      _cell('% Sand',GR['% sand']||'',''),
+      _cell('% Fines',GR['% fines']||'',''),
+      _cell('% Silt',GR['% silt']||'','','not in report'),
+      _cell('% Clay',GR['% clay']||'','','not in report')
+    ],
+    note:'Silt and clay are not part of the current D6913 report (sieves down to No.200 only). They come from the hydrometer curve (passing 0.002 mm) once it is added to the tab.'});
   }
   if(s.a){
-    var aa=RS.a||{}, li='';
-    if(isFinite(aa.ll)&&isFinite(aa.pi)&&aa.pi>0&&RS.p&&isFinite(RS.p.omc)) li=fmt((aa.ll-RS.p.omc)/aa.pi,2);
-    var ap=[_kv('LL',isFinite(aa.ll)?fmt(aa.ll,1)+'%':''),_kv('PL',isFinite(aa.pl)?fmt(aa.pl,1)+'%':''),
-            _kv('PI',isFinite(aa.pi)?fmt(aa.pi,1)+'%':''),_kv('LI',li)].filter(Boolean);
-    sumRows.push(['حدود أتربيرج','D4318',ap.length?ap.join(' · '):'غير مُسجَّل']);
+    var wa=_cw('atterberg');
+    blocks.push({n:'2',t:'Atterberg Limits',c:'ASTM D4318',cells:[
+      _cell('LL — Liquid Limit',_byId(wa,'rpt_LL'),'%'),
+      _cell('PL — Plastic Limit',_byId(wa,'rpt_PL'),'%'),
+      _cell('PI — Plasticity Index',_byId(wa,'rpt_PI'),'%'),
+      _cell('LI — Liquidity Index',_byId(wa,'rpt_LI'),'')
+    ]});
   }
   if(s.p){
-    var pp=RS.p||{}, cl=(RS.cls&&RS.cls.uscs)||(RS.g&&RS.g.uscs)||'';
-    var pp2=[_kv('MDD',isFinite(pp.mdd)?fmt(pp.mdd,3)+' جم/سم³':''),_kv('OMC',isFinite(pp.omc)?fmt(pp.omc,1)+'%':''),
-             _kv('التصنيف',cl)].filter(Boolean);
-    sumRows.push(['البروكتور','D1557 / D698',pp2.length?pp2.join(' · '):'غير مُسجَّل']);
+    var wp=_cw('proctor');
+    function _proctorMap(w){
+      var o={};
+      try{
+        var ov=w.document.getElementById('reportOverlay1557')||w.document;
+        Array.prototype.forEach.call(ov.querySelectorAll('[class*="label"]'), function(lb){
+          var p=lb.parentElement; if(!p) return;
+          var vv=p.lastElementChild;
+          if(!vv || vv===lb) return;
+          var k=_norm(lb.textContent); if(!k) return;
+          if(o[k]===undefined) o[k]=_t(vv.textContent);
+        });
+      }catch(e){}
+      return o;
+    }
+    try{ if(wp && typeof wp.generateReport==='function') wp.generateReport('1557'); else if(wp && typeof wp.buildReport1557==='function') wp.buildReport1557(); }catch(e){}
+    var pr=_proctorMap(wp);
+
+    if(!Object.keys(pr).length){ try{ if(wp) wp.__prepped=0; _prepPlatform('proctor'); }catch(e){} pr=_proctorMap(wp); }
+    var mddB=pr['maximum dry density (mdd)']||pr['uncorrected mdd']||'';
+    var omcB=pr['optimum moisture content (omc)']||pr['uncorrected omc']||'';
+    var mddC=pr['corrected mdd (d4718)']||'';
+    var omcC=pr['corrected omc (d4718)']||'';
+    blocks.push({n:'3',t:'Proctor',c:'ASTM D1557 / D698',cells:[
+      _cell('MDD (uncorrected)',mddB,''),
+      _cell('OMC (uncorrected)',omcB,''),
+      _cell('MDD (corrected)',mddC,''),
+      _cell('OMC (corrected)',omcC,'')
+    ]});
   }
-  var sumHTML='<div class="cov-lab">ملخص النتايج</div><table class="cov-sum"><thead><tr><th>الاختبار</th><th>المواصفة</th><th>أهم النتايج</th></tr></thead><tbody>'
-    +sumRows.map(function(r){ return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'; }).join('')
-    +'</tbody></table>';
+  var sumHTML='<div class="cov-lab">Results Summary</div><div class="cov-blocks">'
+    +blocks.map(function(b){
+        return '<div class="cov-block"><div class="cov-bhead"><b>'+b.n+' — '+b.t+'</b><span>'+b.c+'</span></div>'
+          +'<div class="cov-grid">'+b.cells.join('')+'</div>'
+          +(b.note?('<div class="cov-note">'+b.note+'</div>'):'')+'</div>';
+      }).join('')
+    +'</div>';
   var lhc=lhHead();
   var cover='<section class="pgcover" style="min-height:'+Math.max(360,1063-lhc.h-14)+'px">'
-    +'<div class="cov-top"><h1>تقرير اختبارات التربة</h1><p>تقرير مجمّع — '+sel.length+' اختبار في '+N+' صفحات</p></div>'
+    +'<div class="cov-top"><h1>Soil Tests Report</h1><p>Combined report — '+sel.length+' tests in '+N+' pages</p></div>'
     +lhc.html
     +'<div class="cov-body">'
     +'<table class="rp-meta"><tbody>'
     + meta.map(function(m){ return '<tr><th>'+m[0]+'</th><td>'+m[1]+'</td></tr>'; }).join('')
     +'</tbody></table>'
-    +'<div class="cov-lab">الاختبارات المشمولة</div>'
+    +'<div class="cov-lab">Included Tests</div>'
     +'<div class="cov-list">'+sel.map(function(x){ return '<div><b>'+x[1].n+' — '+x[1].t+'</b><span>'+x[1].c+'</span></div>'; }).join('')+'</div>'
     +sumHTML
     +'</div>'
     +'<div class="cov-foot"><span>'+(ST.code||'')+'</span><span>'+pgno(1)+'</span></div>'
     +'</section>';
-  var doc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
-    +'<title>'+(ST.code||'تقرير مجمّع')+'</title>'
+  var docBase='<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8">'
+    +'<title>'+(ST.code||'Soil Tests Report')+'</title>'
     +'<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">'
     +'<style>'
     +'@page{size:A4;margin:8mm 8mm 8mm}'
     +'*{box-sizing:border-box}'
     +'body{margin:0;font-family:Cairo,system-ui,sans-serif;color:#1f2937;font-size:11px;line-height:1.6;background:#fff}'
-    +'.pgcover{page-break-after:always;display:flex;flex-direction:column}'+'.cov-body{flex:1;display:flex;flex-direction:column;justify-content:center}'
+    +'.pgcover{page-break-after:always;display:flex;flex-direction:column}'+'.cov-body{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6px}'
     +'.cov-top{border-bottom:3px solid #1E3A8A;padding-bottom:10px;margin-bottom:14px}'
     +'.cov-top h1{font-size:27px;margin:0;color:#111827}'
     +'.cov-top p{margin:4px 0 0;font-size:11px;color:#6b7280}'
@@ -1730,11 +1863,12 @@ function _buildCombinedReport(){
     +'.rp-meta th{background:#f3f4f6;text-align:right;font-size:10px;padding:4px 6px;border:1px solid #e5e7eb;width:18%;color:#374151}'
     +'.rp-meta td{font-size:10px;padding:4px 6px;border:1px solid #e5e7eb;font-weight:700}'
     +'.pgcover .rp-meta{margin-top:2mm}'
-    +'.pgcover .rp-meta th{font-size:11.5px;padding:10px 12px;width:24%}'
-    +'.pgcover .rp-meta td{font-size:12.5px;padding:10px 12px}'
-    +'.cov-lab{margin:9mm 0 4mm;font-size:12.5px;font-weight:800;color:#1E3A8A;border-top:1px solid #e5e7eb;padding-top:12px}'
-    +'.cov-list{display:grid;gap:8px}'
-    +'.cov-list div{background:#eef2ff;border:1px solid #dbeafe;border-radius:6px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}'+'.cov-sum{width:100%;border-collapse:collapse;font-size:10.5px}'+'.cov-sum th{background:#1E3A8A;color:#fff;text-align:right;padding:6px 8px;font-size:10px}'+'.cov-sum td{border:1px solid #e5e7eb;padding:6px 8px;vertical-align:middle;line-height:1.7}'+'.cov-sum td:first-child{font-weight:800;color:#1E3A8A;width:26%}'+'.cov-sum td:nth-child(2){width:15%;font-size:9.5px;color:#6b7280;font-weight:700;white-space:nowrap}'+'.cov-sum .sv{color:#6b7280;font-size:9px}'+'.cov-sum b{color:#111827;font-weight:800}'+'.cov-sum tbody tr:nth-child(even) td{background:#f8fafc}'+'.cov-sum tbody tr:hover td{background:#fff}'
+    +'.pgcover .rp-meta th{font-size:12px;padding:12px 13px;width:24%}'
+    +'.pgcover .rp-meta td{font-size:13px;padding:12px 13px}'
+    +'.cov-lab{margin:5mm 0 3mm;font-size:12.5px;font-weight:800;color:#1E3A8A;border-top:1px solid #e5e7eb;padding-top:12px}'
+    +'.cov-list{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;flex:0 0 auto}'
+    +'.cov-list div{background:#eef2ff;border:1px solid #dbeafe;border-radius:6px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px}'+'.cov-blocks{display:flex;flex-direction:column;gap:9px;flex:1;justify-content:space-evenly}'+'.cov-block{border:1px solid #dbeafe;border-radius:7px;overflow:hidden;background:#fff}'+'.cov-bhead{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#eef2ff;border-bottom:1px solid #dbeafe;padding:9px 12px}'+'.cov-bhead b{font-size:13px;color:#1E3A8A;font-weight:800}'+'.cov-bhead span{font-size:9.5px;color:#6b7280;font-weight:700}'+'.cov-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e5e7eb}'+'.cov-cell{background:#fff;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:50px}'+'.cov-cell .k{font-size:9.5px;color:#6b7280;font-weight:700}'+'.cov-cell .v{font-size:14px;color:#111827;font-weight:800;line-height:1.3}'+'.cov-cell .u{font-size:10.5px;color:#6b7280;font-weight:700}'+'.cov-cell .s{font-size:9px;color:#9ca3af;font-weight:700;line-height:1.4}'
+ +'.cov-note{background:#fffbeb;border-top:1px solid #fde68a;color:#92400e;font-size:8.5px;font-weight:700;padding:5px 10px;line-height:1.5}'+'.cov-sum th{background:#1E3A8A;color:#fff;text-align:right;padding:6px 8px;font-size:10px}'+'.cov-sum td{border:1px solid #e5e7eb;padding:6px 8px;vertical-align:middle;line-height:1.7}'+'.cov-sum td:first-child{font-weight:800;color:#1E3A8A;width:26%}'+'.cov-sum td:nth-child(2){width:15%;font-size:9.5px;color:#6b7280;font-weight:700;white-space:nowrap}'+'.cov-sum .sv{color:#6b7280;font-size:9px}'+'.cov-sum b{color:#111827;font-weight:800}'+'.cov-sum tbody tr:nth-child(even) td{background:#f8fafc}'+'.cov-sum tbody tr:hover td{background:#fff}'
     +'.cov-list b{font-size:13.5px;font-weight:800;color:#1E3A8A}'
     +'.cov-list span{font-size:11px;color:#6b7280;font-weight:700;white-space:nowrap}'
     +'.cov-foot{margin-top:auto;border-top:1px solid #e5e7eb;padding-top:7px;display:flex;justify-content:space-between;font-size:9.5px;color:#6b7280}'
@@ -1748,12 +1882,15 @@ function _buildCombinedReport(){
     +'.pgf{border:0;display:block;position:absolute;top:0;right:0;background:#fff}'
     +'.pgno{font-size:9px;color:#6b7280;text-align:center;margin-top:4px;border-top:1px solid #f3f4f6;padding-top:3px}'
     +'.rp-miss{border:1px dashed #d1d5db;border-radius:6px;padding:10px;text-align:center;color:#6b7280;font-size:10px;background:#fafafa}'
-    +'</style></head><body>'+cover+secs+'</body></html>';
+    +'</style></head><body>'+cover;
 
+  return secsP.then(function(arr){
+  var doc=docBase+arr.join('')+'</body></html>';
   __REPORTED=true; updateStepper();
   try{ window.__rptDoc=doc; }catch(e){}
   var w=window.open('','_blank');
   if(!w){ flash('المتصفح منع النافذة — اسمح بالنوافذ المنبثقة'); return; }
   w.document.open(); w.document.write(doc); w.document.close();
   setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} },700);
+  });
 }
