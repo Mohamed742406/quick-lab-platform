@@ -367,9 +367,14 @@ function init(){
     let cd=mode==='simple'?[...(_ssGradData||[])]:mode==='single'?[...(_s1GradData||[])]:[...(_gradData||[])];
     cd.sort((a,b)=>b.mm-a.mm); window.__v2cd=cd;
     const open=src=>{
-      const el=$('a4Report').cloneNode(true); el.removeAttribute('id'); el.style.cssText='background:#fff;border:0;box-shadow:none;margin:0;padding:0;max-width:none;border-radius:0';
+      const el=$('a4Report').cloneNode(true); el.removeAttribute('id');
+      try{
+        const lh=JSON.parse(localStorage.getItem('qlp_letterhead_v1')||'{}');
+        if(lh&&lh.h&&lh.h.src){ const hi=document.createElement('img'); hi.src=lh.h.src; hi.className='ql-lh-head'; hi.style.cssText='width:100%;height:auto;display:block;margin:0 0 3mm'; el.insertBefore(hi, el.firstChild); }
+        if(lh&&lh.f&&lh.f.src){ const fi=document.createElement('img'); fi.src=lh.f.src; fi.className='ql-lh-foot'; fi.style.cssText='width:100%;height:auto;display:block;margin:3mm 0 0'; el.appendChild(fi); }
+      }catch(e){} el.style.cssText='background:#fff;border:0;box-shadow:none;margin:0;padding:0;max-width:none;border-radius:0';
       const live=el.querySelector('#reportChartDiv');
-      if(live){ if(src){const im=document.createElement('img');im.src=src;im.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill';const bx=live.parentElement;bx.setAttribute('data-v2box','1');bx.style.cssText='position:relative;overflow:hidden;border:0.5px solid #ccc;border-radius:3px;background:#fff;height:90mm';live.replaceWith(im);} else live.innerHTML='<div style="text-align:center;padding:20mm;color:#aaa">⚠ Chart not available — شغّل الحساب</div>';}
+      if(live){ if(src){const im=document.createElement('img');im.src=src;im.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill';const bx=live.parentElement;bx.setAttribute('data-v2box','1');bx.style.cssText='position:relative;overflow:hidden;border:0.5px solid #ccc;border-radius:3px;background:#fff;height:90mm';live.replaceWith(im);} else live.innerHTML='<div style="text-align:center;padding:20mm;color:#aaa">⚠ Chart not available — run calculation first</div>';}
       const w=window.open('','_blank','width=900,height=1200'); if(!w){alert('يرجى السماح بالنوافذ المنبثقة لطباعة التقرير');return;}
       w.document.write(window.v2PrintDoc(el.outerHTML,'ASTM D6913 Report','ltr')); w.document.close(); w.focus();
     };

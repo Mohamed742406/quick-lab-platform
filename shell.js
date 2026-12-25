@@ -1413,9 +1413,17 @@ function gotoStep(n){
 
 /* ── اختيار اختبارات التقرير ── */
 var RPT_KEY='qlp_rpt_sel_v1';
+var RPT_STYLE_KEY='qlp_rpt_style_v1';
+function rptStyle(){ try{ return localStorage.getItem(RPT_STYLE_KEY)==='classic'?'classic':'color'; }catch(e){ return 'color'; } }
+function setRptStyle(v){ try{ localStorage.setItem(RPT_STYLE_KEY,v==='classic'?'classic':'color'); }catch(e){} rptInit(); }
+function rptStyleInit(){
+  var v=rptStyle();
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="rptStyle"]'), function(el){ el.checked=(el.value===v); });
+}
 function rptSel(){ try{ var o=JSON.parse(localStorage.getItem(RPT_KEY)||'null'); return o&&typeof o==='object'?o:{g:1,a:1,p:1}; }catch(e){ return {g:1,a:1,p:1}; } }
 function rptToggle(k,on){ var s=rptSel(); s[k]=on?1:0; try{ localStorage.setItem(RPT_KEY,JSON.stringify(s)); }catch(e){} rptInit(); }
 function rptInit(){
+  try{ rptStyleInit(); }catch(e){}
   var s=rptSel();
   ['g','a','p'].forEach(function(k){ var el=document.getElementById('rpt'+k.toUpperCase()); if(el) el.checked=!!s[k]; });
   var any=!!(s.g||s.a||s.p);
@@ -1473,7 +1481,7 @@ function rptSection(t,title){
 
 function _b64(str){ return btoa(unescape(encodeURIComponent(str))); }
 function _esc(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-var RPT_W={gradation:794,atterberg:900,proctor:900};
+var RPT_W={gradation:794,atterberg:1000,proctor:900};
 function _stripBrand(root){
   var bad=['منصة القصبي','دليل الأكواد','mohamedsd-lab','MATERIALS AND DESIGN'];
   var els=root.querySelectorAll('*');
@@ -1499,7 +1507,7 @@ function _imgFromCanvas(d,cv,u){
   im.style.cssText='max-width:100%;height:auto;display:block';
   return im;
 }
-function platReport(t,W0){
+function platReport(t,W0,opts){
   var f=document.getElementById('f-'+t); if(!f||!f.contentDocument) return null;
   var w=f.contentWindow, d=f.contentDocument, node=null;
   try{ if(!(t==='gradation' && w.__cap && w.__cap.length>800)) _prepPlatform(t); }catch(e){}
@@ -1510,6 +1518,7 @@ function platReport(t,W0){
     var re=/<style[^>]*>([\s\S]*?)<\/style>/gi, m2;
     while((m2=re.exec(cap))){ css+=m2[1]+'\n'; }
     body=(mm?mm[1]:cap).replace(/Page\s*\d+\s*of\s*\d+/gi,'');
+    body=body.replace(/<img[^>]*ql-lh-(head|foot)[^>]*>/gi,'');
     body=body.replace(/<([a-z]+)[^>]*>[^<]*(?:mohamedsd-lab|Platform\s*:)[^<]*<\/\1>/gi,'');
     body=body.replace(/MATERIALS AND DESIGN/gi,'');
   } else {
@@ -1541,7 +1550,14 @@ function platReport(t,W0){
     if(t==='atterberg' && w.__png){
       var pmap={'flowChartReport':w.__png.flow2||w.__png.flow,'plasticityChartReport':w.__png.plast2||w.__png.plast};
       Array.prototype.forEach.call(clone.querySelectorAll('canvas'), function(cv){
-        var u=pmap[cv.id]; if(u && cv.parentNode) cv.parentNode.replaceChild(_imgFromCanvas(d,cv,u), cv);
+        var u=pmap[cv.id];
+        if(!cv.parentNode) return;
+        if(u){ cv.parentNode.replaceChild(_imgFromCanvas(d,cv,u), cv); return; }
+        if(!pmap.hasOwnProperty(cv.id)) return;
+        var ph=d.createElement('div');
+        ph.style.cssText='display:flex;align-items:center;justify-content:center;height:100%;color:#9ca3af;font-size:9px;text-align:center;padding:4px';
+        ph.textContent='Chart not available — run calculation first';
+        cv.parentNode.replaceChild(ph, cv);
       });
     }
     var sc=node.querySelectorAll('canvas'), dc=clone.querySelectorAll('canvas');
@@ -1554,13 +1570,56 @@ function platReport(t,W0){
     }
     st.display=prev[0]; st.visibility=prev[1]; st.position=prev[2]; st.left=prev[3]; st.top=prev[4];
     try{ if(t==='proctor' && typeof w.closeReport1557==='function' && !prev[0]) w.closeReport1557(); }catch(e){}
+    /* لو التبويب اطبع لوحده قبل كده بتكون صور الكليشيه اتضافت جواه — بنشيلها هنا
+       عشان التقرير المجمع بيحط الهيدر والفوتر بنفسه */
+    Array.prototype.forEach.call(clone.querySelectorAll('.ql-lh-head,.ql-lh-foot'), function(x){ if(x.parentNode) x.parentNode.removeChild(x); });
     _stripBrand(clone); _stripPageNo(clone);
     body=clone.outerHTML;
     Array.prototype.forEach.call(d.querySelectorAll('style'), function(x){ css+=x.textContent+'\n'; });
   }
   var W=W0||RPT_W[t]||794;
-  var html='<!doctype html><html lang="ar" dir="'+dir+'"><head><meta charset="utf-8"><style>'+css+'</style>'
-    +'<style>html,body{margin:0;background:#fff}body{width:'+W+'px;overflow-x:hidden}img{max-width:100%}</style></head><body>'+body+'</body></html>';
+  /* التقارير بترسم بعرض ثابت، فقواعد الموبايل الخاصة بالمنصات مش لازم تشتغل هنا:
+     لو عرض الإطار أقل من 768px كانت الجداول بتتحول عمود واحد والتقرير يطول ويتصغر. */
+  var force='.rep-grid{grid-template-columns:1fr 1fr!important}'
+    +'.rep-header{flex-wrap:nowrap!important}.rep-headerbox{min-width:190px!important;width:auto!important}'
+    +'.rep-sign{flex-direction:row!important}.rep-chart-row{flex-direction:row!important}'
+    +'.rep-mdd-box{width:auto!important;min-width:190px!important}'
+    +'.report-page{max-width:100%!important;font-size:10px!important;line-height:1.25!important}'
+    +'.rep-table{font-size:8.5px!important}.rep-table th,.rep-table td{padding:2px 3px!important}'
+    +'.rep-box{font-size:9px!important}'
+    /* تقرير أتربيرج بيتثبت على 196مم — بنخليه يملا عرض الإطار عشان يطلع بنفس عرض باقي التقارير */
+    +'.report-wrapper{width:100%!important;max-width:100%!important;margin:0!important}';
+  /* تقرير البروكتور قصير عن الصفحة، فخانة الرسم بتتحدد بالبكسل من بره */
+  var stretch='';
+  if(opts && opts.chartH){
+    stretch='#rp-chartImg{height:'+opts.chartH+'px!important;max-height:none!important;width:100%!important;object-fit:contain!important}'
+      +'.rep-chart-row{align-items:stretch!important}';
+  }
+  /* رسوم أتربيرج جوه تقريرها في خانة بارتفاع ثابت — الصورة لازم تفضل جواها */
+  stretch+='.rpt-chart-canvas-wrap img{width:100%!important;height:100%!important;object-fit:contain!important;display:block}'
+    +'.rpt-pl-charts-row{display:grid!important;grid-template-columns:34% minmax(0,1fr)!important;grid-auto-rows:auto!important;gap:0!important;align-items:stretch!important;min-height:0!important}'
+    +'.rpt-pl-side{grid-column:1!important;grid-row:1!important;flex:none!important;min-width:0!important;display:flex!important;flex-direction:column!important}'
+    +'.rpt-charts-side{display:contents!important}'
+    +'.rpt-charts-side>.rpt-chart-box:nth-child(1){grid-column:2!important;grid-row:1!important;height:188px!important;max-width:100%!important}'
+    +'.rpt-charts-side>.rpt-chart-box:nth-child(2){grid-column:1/-1!important;grid-row:2!important;height:178px!important;margin-top:3px!important;max-width:100%!important;width:100%!important}'
+    +'.rpt-chart-box{display:flex!important;flex-direction:column!important;min-height:0!important;min-width:0!important;max-width:100%!important;overflow:hidden!important}'
+    +'.rpt-chart-canvas-wrap{height:auto!important;flex:1 1 auto!important;min-height:0!important;padding:3px!important;overflow:hidden!important}'
+    +'.rpt-chart-title{font-size:7.5px!important;padding:1px 6px!important}'
+    +'.rpt-pl-side .rpt-pl-table td{padding:5px 5px!important}'
+    +'.rpt-pl-side .rpt-pl-table th{padding:2px 4px!important}';
+  /* نمط كلاسيك: أبيض وأسود بالكامل، من غير أي تعبئة ملوّنة */
+  var classic='';
+  if(rptStyle()==='classic'){
+    classic='*{color:#000!important;background-color:transparent!important;background-image:none!important;box-shadow:none!important;border-color:#000!important}'
+      +'body{background:#fff!important}'
+      +'img{filter:grayscale(1) contrast(1.05)!important}'
+      +'.rep-box h3,.rep-table caption,.rpt-section-title,.rpt-table th,.rep-table th,.rpt-chart-title,.rpt-header-box,.rpt-results-box,.rpt-box-head,.rpt-th{background:#fff!important;color:#000!important}'
+      +'.rep-flag,.rep-box.results .rep-box-body{background:#000!important}'
+      +'.rep-box.results .rep-box-body{background:#fff!important}'
+      +'.rep-table tbody tr:nth-child(even){background:#fff!important}';
+  }
+  var html='<!doctype html><html lang="en" dir="'+dir+'"><head><meta charset="utf-8"><style>'+css+'</style>'
+    +'<style>html,body{margin:0;background:#fff}body{width:'+W+'px;overflow-x:hidden}img{max-width:100%}'+force+stretch+classic+'</style></head><body>'+body+'</body></html>';
   return {html:html,w:W};
 }
 function _measureH(html,W){
@@ -1597,29 +1656,57 @@ function _measureH(html,W){
     setTimeout(fin,1800);
   });
 }
-function lhHead(){
-  var o=lhRead(); var im=o&&o.h;
+/* صفحة A4 واحدة بهامش 8مم = 1062px؛ بنسيب فرق أمان عشان مفيش صفحة تانية تطلع فاضية */
+var PAGE_H=1040;
+function lhBlock(kind,capPct){
+  var o=lhRead(); var im=o&&o[kind];
   if(!im||!im.src) return {html:'',h:0};
   var H=Math.round(718*(im.h/im.w));
-  var cap=Math.round(1063*0.20), sc=H>cap?(cap/H):1;
+  var cap=Math.round(1063*capPct), sc=H>cap?(cap/H):1;
   var W=Math.round(718*sc);
-  return {html:'<div class="lh" style="width:'+W+'px;margin:0 auto 5px"><img src="'+im.src+'" alt=""></div>',h:Math.round(H*sc)};
+  return {html:'<div class="lh" style="width:'+W+'px;margin:0 auto"><img src="'+im.src+'" alt=""></div>',h:Math.round(H*sc)};
 }
-function _fitReport(t,lhH){
-  var avail=Math.max(300,972-lhH);
+function lhHead(){ return lhBlock('h',0.20); }
+function lhFoot(){ return lhBlock('f',0.16); }
+/* شبكة أمان جوه مستند التقرير: بتشتغل لحظة الطباعة، فلو أي صفحة زادت عن طول A4
+   (خط مختلف، صورة، متصفح مختلف) بتصغر المحتوى بدل ما تطلع صفحة زيادة فاضية. */
+var FIT_SCRIPT='<scr'+'ipt>(function(){'
++'function px(v){return parseFloat(v)||0}'
++'function fitCover(){var b=document.querySelector(".cov-body");if(!b)return;b.style.zoom="";var sh=b.scrollHeight;if(!sh)return;var over=sh-b.clientHeight;if(over>2){var z=Math.max(.7,b.clientHeight/sh);b.style.zoom=z.toFixed(3)}}'
++'function fitPages(){var list=document.querySelectorAll(".pgwrap");for(var i=0;i<list.length;i++){var sec=list[i];var sc=sec.querySelector(".pgsc");if(!sc)continue;var over=sec.scrollHeight-sec.clientHeight;if(over<=2)continue;var h=px(sc.style.height);var f=sc.querySelector("iframe");if(!f||!h)continue;var k=Math.max(.5,(h-over-2)/h);var m=/scale\\(([\\d.]+)\\)/.exec(f.style.transform||"");var s0=m?parseFloat(m[1]):1;var s1=s0*k;f.style.transform="scale("+s1.toFixed(4)+")";sc.style.height=Math.round(px(f.style.height)*s1)+"px";sc.style.width=Math.round(px(f.style.width)*s1)+"px"}}'
++'function all(){try{fitCover()}catch(e){}try{fitPages()}catch(e){}}'
++'var p=window.print;window.print=function(){all();try{p.call(window)}catch(e){}};'
++'if(document.readyState==="complete")all();else window.addEventListener("load",all);'
++'})();</scr'+'ipt>';
+function _fitReport(t,avail,opts){
+  avail=Math.max(300,avail);
   var W0=RPT_W[t]||794, Wmin=Math.round(W0*0.74);
-  var r0=platReport(t,W0); if(!r0) return Promise.resolve(null);
   function rend(W,H){ return H*718/W; }
+  var isP=(t==='proctor');
+  var r0=platReport(t,W0,isP?{chartH:340}:opts); if(!r0) return Promise.resolve(null);
   return _measureH(r0.html,W0).then(function(H0){
+    if(isP){
+      /* تقرير البروكتور قصير أو طويل حسب خانة الرسم، فبنظبط ارتفاع الرسمة
+         عشان التقرير يملا الصفحة بنفس عرض باقي التقارير */
+      var target=Math.round(avail*W0/718);
+      var ch=Math.max(150,Math.min(560,Math.round(340+(target-H0))));
+      if(Math.abs(ch-340)>6){
+        var r1=platReport(t,W0,{chartH:ch});
+        return _measureH(r1.html,W0).then(function(H1){
+          return {r:r1,W:W0,H:H1,S:Math.min(718/W0,avail/H1)};
+        });
+      }
+      return {r:r0,W:W0,H:H0,S:Math.min(718/W0,avail/H0)};
+    }
     if(rend(W0,H0)>=avail-4) return {r:r0,W:W0,H:H0,S:Math.min(718/W0,avail/H0)};
-    var rMin=platReport(t,Wmin);
+    var rMin=platReport(t,Wmin,opts);
     return _measureH(rMin.html,Wmin).then(function(Hmin){
       if(rend(Wmin,Hmin)<=avail+2) return {r:rMin,W:Wmin,H:Hmin,S:Math.min(718/Wmin,avail/Hmin)};
       var lo=Wmin, hi=W0, best=null;
       function step(){
         if(hi-lo<8) return Promise.resolve(best);
         var mid=Math.round((lo+hi)/2);
-        var rm=platReport(t,mid);
+        var rm=platReport(t,mid,opts);
         return _measureH(rm.html,mid).then(function(Hm){
           if(rend(mid,Hm)<=avail+2){ best={r:rm,W:mid,H:Hm}; hi=mid; } else { lo=mid; }
           return step();
@@ -1634,13 +1721,17 @@ function _fitReport(t,lhH){
 }
 function rptFull(t,title,no){
   var cap='<div class="pgcap"><b>Report '+title.n+' — '+title.t+'</b><span>'+title.c+'</span></div>';
-  var lh=lhHead();
-  return _fitReport(t,lh.h).then(function(f){
-    if(!f) return '<section class="pgwrap">'+cap+lh.html+'<div class="rp-miss">التقرير مش جاهز — احسب النتايج في التبويب الأول.</div></section>';
+  var lh=lhHead(), ft=lhFoot();
+  /* 24 (شريط اسم التقرير) + 24 (فرق الأمان تحت المحتوى) + 18 (رقم الصفحة) */
+  var avail=PAGE_H-24-lh.h-ft.h-24-18;
+  var opts=null;
+  return _fitReport(t,avail,opts).then(function(f){
+    if(!f) return '<section class="pgwrap">'+cap+lh.html+'<div class="rp-miss">Report not ready — run the calculation in the tab first.</div><div class="pgfoot">'+ft.html+'</div><div class="pgno">'+no+'</div></section>';
     var r=f.r, H=f.H+24, S=f.S, H2=Math.ceil(H*S);
     try{ (window.__FIT=window.__FIT||[]).push([t,f.W,f.H,Math.round(S*1000)/1000,H2,Math.round(r.w*S)]); }catch(e){}
     return '<section class="pgwrap">'+cap+lh.html
       +'<div class="pgsc" style="height:'+H2+'px;width:'+Math.round(r.w*S)+'px"><iframe class="pgf" style="width:'+r.w+'px;height:'+H+'px;transform:scale('+S+');transform-origin:top right" srcdoc="'+_esc(r.html)+'"></iframe></div>'
+      +'<div class="pgfoot">'+ft.html+'</div>'
       +'<div class="pgno">'+no+'</div></section>';
   });
 }
@@ -1649,6 +1740,22 @@ function _snap(w,cv){
     if(w.Chart && w.Chart.getChart){ var ch=w.Chart.getChart(cv); if(ch){ try{ ch.options.animation=false; ch.resize(); ch.update('none'); if(ch.render) ch.render(); }catch(e){} } }
     var u=cv.toDataURL('image/png'); return (u&&u.length>4000)?u:'';
   }catch(e){ return ''; }
+}
+/* رسم أتربيرج بيتصور بمقاس الخانة اللي هيظهر فيها (وبدقة أعلى) عشان ما يطلعش صغير
+   في نص الخانة ولا خطه يتعصر */
+function _snapSized(w,cv,W,H){
+  if(!cv) return '';
+  var old=cv.getAttribute('style'), ch=null;
+  try{
+    ch=(w.Chart&&w.Chart.getChart)?w.Chart.getChart(cv):null;
+    cv.style.width=W+'px'; cv.style.height=H+'px'; cv.style.maxWidth='none';
+    if(ch){ try{ ch.resize(W,H); }catch(e){} try{ ch.options.animation=false; ch.update('none'); }catch(e){} }
+  }catch(e){}
+  var u='';
+  try{ u=cv.toDataURL('image/png'); }catch(e){ u=''; }
+  try{ if(old!=null) cv.setAttribute('style',old); else cv.removeAttribute('style'); }catch(e){}
+  try{ if(ch) setTimeout(function(){ try{ ch.resize(); }catch(e){} },60); }catch(e){}
+  return (u&&u.length>4000)?u:'';
 }
 function _prepPlatform(t){
   var f=document.getElementById('f-'+t); if(!f||!f.contentWindow) return;
@@ -1690,16 +1797,43 @@ function _prepPlatform(t){
           try{ w.__png.plast=_snap(w, w.document.getElementById('plasticityTab4')); }catch(e){}
           try{ w.switchTab(5); }catch(e){}
           setTimeout(function(){
-            try{ w.__png.flow2=_snap(w, w.document.getElementById('flowChartReport')); }catch(e){}
-            try{ w.__png.plast2=_snap(w, w.document.getElementById('plasticityChartReport')); }catch(e){}
+            /* بنحط مقاس الرسمتين قبل ما نعيد رسمهم، عشان الصورة تطلع بنفس نسبة الخانة */
+            try{
+              var fcv=w.document.getElementById('flowChartReport');
+              if(fcv&&fcv.parentNode){ fcv.parentNode.__qlOld=fcv.parentNode.getAttribute('style'); fcv.parentNode.style.width='1000px'; fcv.parentNode.style.height='276px'; }
+              var pcv=w.document.getElementById('plasticityChartReport');
+              if(pcv&&pcv.parentNode){ pcv.parentNode.__qlOld=pcv.parentNode.getAttribute('style'); pcv.parentNode.style.width='1480px'; pcv.parentNode.style.height='253px'; }
+              if(typeof w.renderFlowChartReport==='function') w.renderFlowChartReport();
+              if(typeof w.renderPlasticityChartReport==='function') w.renderPlasticityChartReport();
+            }catch(e){}
+            setTimeout(function(){
+              try{ w.__png.flow2=_snap(w, w.document.getElementById('flowChartReport')); }catch(e){}
+              try{ w.__png.plast2=_snap(w, w.document.getElementById('plasticityChartReport')); }catch(e){}
+              try{
+                ['flowChartReport','plasticityChartReport'].forEach(function(id){
+                  var cv=w.document.getElementById(id);
+                  if(cv&&cv.parentNode){
+                    if(cv.parentNode.__qlOld!=null) cv.parentNode.setAttribute('style',cv.parentNode.__qlOld);
+                    else cv.parentNode.removeAttribute('style');
+                  }
+                });
+              }catch(e){}
+            }, 450);
           }, 600);
         }, 600);
       }, 600);
     } else if(t==='proctor'){
       if(typeof w.buildReport1557==='function') w.buildReport1557();
+      /* الرسم بيتصور بعرض ثابت عشان يطلع في التقرير بشكل مستطيل عريض
+         مهما كان مقاس شاشة الموبايل */
+      var cvP=w.document.getElementById('proctorChart1557');
+      if(cvP){ try{ cvP.__qlOld=cvP.getAttribute('style'); cvP.style.width='820px'; cvP.style.height='380px'; cvP.style.maxWidth='none'; }catch(e){} }
       if(typeof w.forceChartRender==='function') w.forceChartRender('1557');
       setTimeout(function(){
-        var u=_snap(w, w.document.getElementById('proctorChart1557'));
+        var u=null;
+        try{ if(typeof w.qlReportChartImage==='function') u=w.qlReportChartImage('1557'); }catch(e){ u=null; }
+        if(!u) u=_snap(w, w.document.getElementById('proctorChart1557'));
+        try{ if(cvP){ if(cvP.__qlOld!=null) cvP.setAttribute('style',cvP.__qlOld); else cvP.removeAttribute('style'); } }catch(e){}
         w.__pngP=u||'';
         var im=w.document.getElementById('rp-chartImg');
         if(u&&im){ try{ im.src=u; }catch(e){} }
@@ -1834,8 +1968,8 @@ function _buildCombinedReport(){
           +(b.note?('<div class="cov-note">'+b.note+'</div>'):'')+'</div>';
       }).join('')
     +'</div>';
-  var lhc=lhHead();
-  var cover='<section class="pgcover" style="min-height:'+Math.max(360,1063-lhc.h-14)+'px">'
+  var lhc=lhHead(), ftc=lhFoot();
+  var cover='<section class="pgcover" style="height:'+PAGE_H+'px">'
     +'<div class="cov-top"><h1>Soil Tests Report</h1><p>Combined report — '+sel.length+' tests in '+N+' pages</p></div>'
     +lhc.html
     +'<div class="cov-body">'
@@ -1847,7 +1981,29 @@ function _buildCombinedReport(){
     +sumHTML
     +'</div>'
     +'<div class="cov-foot"><span>'+(ST.code||'')+'</span><span>'+pgno(1)+'</span></div>'
+    +'<div class="pgfoot">'+ftc.html+'</div>'
     +'</section>';
+  var classicDoc='';
+  if(rptStyle()==='classic'){
+    classicDoc='body{color:#000!important}img{filter:grayscale(1) contrast(1.05)!important}'
+      +'.cov-top{border-bottom:2px solid #000!important}.cov-top h1{color:#000!important}.cov-top p{color:#333!important}'
+      +'.cov-lab{color:#000!important;border-top:1px solid #000!important}'
+      +'.cov-list div{background:#fff!important;border:1px solid #000!important}'
+      +'.cov-list b,.cov-list span{color:#000!important}'
+      +'.cov-block{border:1px solid #000!important}'
+      +'.cov-bhead{background:#fff!important;border-bottom:1px solid #000!important}'
+      +'.cov-bhead b,.cov-bhead span{color:#000!important}'
+      +'.cov-grid{background:#000!important}'
+      +'.cov-cell{background:#fff!important}'
+      +'.cov-cell .k,.cov-cell .v,.cov-cell .u,.cov-cell .s{color:#000!important}'
+      +'.cov-note{background:#fff!important;border-top:1px solid #000!important;color:#000!important}'
+      +'.cov-foot{color:#000!important;border-top:1px solid #000!important}'
+      +'.rp-meta th{background:#fff!important;color:#000!important;border:1px solid #000!important}'
+      +'.rp-meta td{border:1px solid #000!important}'
+      +'.pgcap{background:#fff!important;border:1px solid #000!important}'
+      +'.pgcap b,.pgcap span{color:#000!important}'
+      +'.pgno{color:#000!important;border-top:1px solid #000!important}';
+  }
   var docBase='<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8">'
     +'<title>'+(ST.code||'Soil Tests Report')+'</title>'
     +'<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">'
@@ -1855,7 +2011,7 @@ function _buildCombinedReport(){
     +'@page{size:A4;margin:8mm 8mm 8mm}'
     +'*{box-sizing:border-box}'
     +'body{margin:0;font-family:Cairo,system-ui,sans-serif;color:#1f2937;font-size:11px;line-height:1.6;background:#fff}'
-    +'.pgcover{page-break-after:always;display:flex;flex-direction:column}'+'.cov-body{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6px}'
+    +'.pgcover{page-break-after:always;display:flex;flex-direction:column;height:'+PAGE_H+'px;overflow:hidden}'+'.cov-body{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:0}'
     +'.cov-top{border-bottom:3px solid #1E3A8A;padding-bottom:10px;margin-bottom:14px}'
     +'.cov-top h1{font-size:27px;margin:0;color:#111827}'
     +'.cov-top p{margin:4px 0 0;font-size:11px;color:#6b7280}'
@@ -1863,17 +2019,18 @@ function _buildCombinedReport(){
     +'.rp-meta th{background:#f3f4f6;text-align:right;font-size:10px;padding:4px 6px;border:1px solid #e5e7eb;width:18%;color:#374151}'
     +'.rp-meta td{font-size:10px;padding:4px 6px;border:1px solid #e5e7eb;font-weight:700}'
     +'.pgcover .rp-meta{margin-top:2mm}'
-    +'.pgcover .rp-meta th{font-size:12px;padding:12px 13px;width:24%}'
-    +'.pgcover .rp-meta td{font-size:13px;padding:12px 13px}'
-    +'.cov-lab{margin:5mm 0 3mm;font-size:12.5px;font-weight:800;color:#1E3A8A;border-top:1px solid #e5e7eb;padding-top:12px}'
-    +'.cov-list{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;flex:0 0 auto}'
-    +'.cov-list div{background:#eef2ff;border:1px solid #dbeafe;border-radius:6px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px}'+'.cov-blocks{display:flex;flex-direction:column;gap:9px;flex:1;justify-content:space-evenly}'+'.cov-block{border:1px solid #dbeafe;border-radius:7px;overflow:hidden;background:#fff}'+'.cov-bhead{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#eef2ff;border-bottom:1px solid #dbeafe;padding:9px 12px}'+'.cov-bhead b{font-size:13px;color:#1E3A8A;font-weight:800}'+'.cov-bhead span{font-size:9.5px;color:#6b7280;font-weight:700}'+'.cov-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e5e7eb}'+'.cov-cell{background:#fff;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:50px}'+'.cov-cell .k{font-size:9.5px;color:#6b7280;font-weight:700}'+'.cov-cell .v{font-size:14px;color:#111827;font-weight:800;line-height:1.3}'+'.cov-cell .u{font-size:10.5px;color:#6b7280;font-weight:700}'+'.cov-cell .s{font-size:9px;color:#9ca3af;font-weight:700;line-height:1.4}'
+    +'.pgcover .rp-meta th{font-size:11px;padding:8px 12px;width:24%}'
+    +'.pgcover .rp-meta td{font-size:12px;padding:8px 12px}'
+    +'.cov-lab{margin:4mm 0 2mm;font-size:12px;font-weight:800;color:#1E3A8A;border-top:1px solid #e5e7eb;padding-top:10px}'
+    +'.cov-list{display:flex;flex-direction:column;justify-content:flex-start;gap:6px;flex:0 0 auto}'
+    +'.cov-list div{background:#eef2ff;border:1px solid #dbeafe;border-radius:6px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}'+'.cov-blocks{display:flex;flex-direction:column;gap:7px;flex:1;justify-content:space-evenly}'+'.cov-block{border:1px solid #dbeafe;border-radius:7px;overflow:hidden;background:#fff}'+'.cov-bhead{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#eef2ff;border-bottom:1px solid #dbeafe;padding:7px 11px}'+'.cov-bhead b{font-size:12.5px;color:#1E3A8A;font-weight:800}'+'.cov-bhead span{font-size:9.5px;color:#6b7280;font-weight:700}'+'.cov-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e5e7eb}'+'.cov-cell{background:#fff;padding:6px 9px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px}'+'.cov-cell .k{font-size:9.5px;color:#6b7280;font-weight:700}'+'.cov-cell .v{font-size:13.5px;color:#111827;font-weight:800;line-height:1.3}'+'.cov-cell .u{font-size:10.5px;color:#6b7280;font-weight:700}'+'.cov-cell .s{font-size:9px;color:#9ca3af;font-weight:700;line-height:1.4}'
  +'.cov-note{background:#fffbeb;border-top:1px solid #fde68a;color:#92400e;font-size:8.5px;font-weight:700;padding:5px 10px;line-height:1.5}'+'.cov-sum th{background:#1E3A8A;color:#fff;text-align:right;padding:6px 8px;font-size:10px}'+'.cov-sum td{border:1px solid #e5e7eb;padding:6px 8px;vertical-align:middle;line-height:1.7}'+'.cov-sum td:first-child{font-weight:800;color:#1E3A8A;width:26%}'+'.cov-sum td:nth-child(2){width:15%;font-size:9.5px;color:#6b7280;font-weight:700;white-space:nowrap}'+'.cov-sum .sv{color:#6b7280;font-size:9px}'+'.cov-sum b{color:#111827;font-weight:800}'+'.cov-sum tbody tr:nth-child(even) td{background:#f8fafc}'+'.cov-sum tbody tr:hover td{background:#fff}'
     +'.cov-list b{font-size:13.5px;font-weight:800;color:#1E3A8A}'
     +'.cov-list span{font-size:11px;color:#6b7280;font-weight:700;white-space:nowrap}'
     +'.cov-foot{margin-top:auto;border-top:1px solid #e5e7eb;padding-top:7px;display:flex;justify-content:space-between;font-size:9.5px;color:#6b7280}'
-    +'.pgwrap{page-break-inside:avoid;margin:0}'
+    +'.pgwrap{page-break-inside:avoid;margin:0;height:'+PAGE_H+'px;display:flex;flex-direction:column;overflow:hidden}'
     +'.pgwrap+.pgwrap{page-break-before:always}'
+    +'.pgfoot{margin-top:auto;padding-top:5px}.pgfoot:empty{display:none}'
     +'.pgcap{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eef2ff;border-radius:4px;padding:4px 8px;margin-bottom:4px}'
     +'.pgcap b{font-size:10px;font-weight:800;color:#1E3A8A}'
     +'.pgcap span{font-size:8.5px;color:#6b7280;font-weight:700}'
@@ -1882,10 +2039,10 @@ function _buildCombinedReport(){
     +'.pgf{border:0;display:block;position:absolute;top:0;right:0;background:#fff}'
     +'.pgno{font-size:9px;color:#6b7280;text-align:center;margin-top:4px;border-top:1px solid #f3f4f6;padding-top:3px}'
     +'.rp-miss{border:1px dashed #d1d5db;border-radius:6px;padding:10px;text-align:center;color:#6b7280;font-size:10px;background:#fafafa}'
-    +'</style></head><body>'+cover;
+    +classicDoc+'</style></head><body>'+cover;
 
   return secsP.then(function(arr){
-  var doc=docBase+arr.join('')+'</body></html>';
+  var doc=docBase+arr.join('')+FIT_SCRIPT+'</body></html>';
   __REPORTED=true; updateStepper();
   try{ window.__rptDoc=doc; }catch(e){}
   var w=window.open('','_blank');

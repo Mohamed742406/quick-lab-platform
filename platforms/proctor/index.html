@@ -119,6 +119,9 @@
     border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.25); direction:ltr; text-align:left;
     font-family:'Tahoma','Segoe UI',sans-serif; color:var(--navy); font-size:10px; line-height:1.25;
   }
+  .ql-lh-head,.ql-lh-foot{width:100%;height:auto;display:block}
+  .ql-lh-head{margin:0 0 4px}
+  .ql-lh-foot{margin:6px 0 0}
   .rep-header { display:flex; align-items:stretch; gap:10px; border-bottom:2px solid var(--navy); padding-bottom:6px; margin-bottom:6px; }
   .rep-header .rep-flag {
     width:10px; background:linear-gradient(var(--blue),var(--navy)); border-radius:3px; flex-shrink:0;
@@ -131,13 +134,16 @@
   }
   .rep-headerbox div { display:flex; justify-content:space-between; gap:8px; padding:0.5px 0; }
   .rep-headerbox b { color:var(--navy); }
-  .rep-grid { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:6px; margin-bottom:6px; }
+  .rep-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px; }
+  .rep-box.wide { grid-column:1 / -1; }
   .rep-box { border:1px solid var(--border); border-radius:4px; overflow:hidden; font-size:9px; }
   .rep-box h3 {
     background:var(--navy); color:#fff; margin:0; padding:3px 6px; font-size:9px; letter-spacing:0.2px;
   }
-  .rep-box .rep-box-body { padding:3px 6px; }
-  .rep-box .rep-row { display:flex; gap:4px; padding:1px 0; }
+  /* بيانات التقرير في عمودين جنب بعض (label/value | label/value) بدل ما تنزل تحت بعض */
+  .rep-box .rep-box-body { padding:3px 6px; display:grid; grid-template-columns:1fr 1fr; column-gap:14px; align-content:start; }
+  .rep-box:not(.wide) .rep-box-body { grid-template-columns:1fr; }
+  .rep-box .rep-row { display:flex; gap:4px; padding:1px 0; min-width:0; }
   .rep-box .rep-row .rep-label { flex:0 0 46%; color:#345; font-weight:bold; }
   .rep-box .rep-row .rep-sep { flex:0 0 6px; }
   .rep-box .rep-row .rep-value { flex:1; word-break:break-word; }
@@ -1312,7 +1318,7 @@
     </div>
 
     <div class="rep-grid">
-      <div class="rep-box rep-col-span2">
+      <div class="rep-box wide">
         <h3>PROJECT INFORMATION</h3>
         <div class="rep-box-body" id="rp-projectInfo"></div>
       </div>
@@ -1324,11 +1330,11 @@
         <h3>DATES &amp; PERSONNEL</h3>
         <div class="rep-box-body" id="rp-datesInfo"></div>
       </div>
-      <div class="rep-box">
+      <div class="rep-box wide">
         <h3>TEST INFORMATION</h3>
         <div class="rep-box-body" id="rp-testInfo"></div>
       </div>
-      <div class="rep-box results">
+      <div class="rep-box results wide">
         <h3>RESULTS SUMMARY</h3>
         <div class="rep-box-body" id="rp-resultsInfo"></div>
       </div>
@@ -1372,7 +1378,7 @@
       <div class="rep-box-body">
         <div class="rep-chart-row">
           <img id="rp-chartImg" alt="Proctor Curve">
-          <div class="rep-mdd-box" id="rp-mddBox">MDD = -- Mg/m³<br>OMC = -- %</div>
+          <div class="rep-mdd-box" id="rp-mddBox">MDD = — Mg/m³<br>OMC = — %</div>
         </div>
       </div>
     </div>
@@ -1392,7 +1398,7 @@
 
   <div class="rep-actions">
     <button class="btn reset" onclick="closeReport1557()">إغلاق</button>
-    <button class="btn calc" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button class="btn calc" onclick="qlPrintReport()">طباعة / حفظ PDF</button>
   </div>
 </div>
 
@@ -1414,7 +1420,7 @@
     </div>
 
     <div class="rep-grid">
-      <div class="rep-box rep-col-span2">
+      <div class="rep-box wide">
         <h3>PROJECT INFORMATION</h3>
         <div class="rep-box-body" id="rp698-projectInfo"></div>
       </div>
@@ -1426,11 +1432,11 @@
         <h3>DATES &amp; PERSONNEL</h3>
         <div class="rep-box-body" id="rp698-datesInfo"></div>
       </div>
-      <div class="rep-box">
+      <div class="rep-box wide">
         <h3>TEST INFORMATION</h3>
         <div class="rep-box-body" id="rp698-testInfo"></div>
       </div>
-      <div class="rep-box results">
+      <div class="rep-box results wide">
         <h3>RESULTS SUMMARY</h3>
         <div class="rep-box-body" id="rp698-resultsInfo"></div>
       </div>
@@ -1474,7 +1480,7 @@
       <div class="rep-box-body">
         <div class="rep-chart-row">
           <img id="rp698-chartImg" alt="Proctor Curve">
-          <div class="rep-mdd-box" id="rp698-mddBox">MDD = -- Mg/m³<br>OMC = -- %</div>
+          <div class="rep-mdd-box" id="rp698-mddBox">MDD = — Mg/m³<br>OMC = — %</div>
         </div>
       </div>
     </div>
@@ -1494,7 +1500,7 @@
 
   <div class="rep-actions">
     <button class="btn reset" onclick="closeReport698()">إغلاق</button>
-    <button class="btn calc" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button class="btn calc" onclick="qlPrintReport()">طباعة / حفظ PDF</button>
   </div>
 </div>
 
@@ -1616,7 +1622,7 @@
 
   <div class="rep-actions">
     <button class="btn reset" onclick="closeReportT2('1557')">إغلاق</button>
-    <button class="btn calc" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button class="btn calc" onclick="qlPrintReport()">طباعة / حفظ PDF</button>
   </div>
 </div>
 
@@ -1738,7 +1744,7 @@
 
   <div class="rep-actions">
     <button class="btn reset" onclick="closeReportT2('698')">إغلاق</button>
-    <button class="btn calc" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button class="btn calc" onclick="qlPrintReport()">طباعة / حفظ PDF</button>
   </div>
 </div>
 
@@ -1830,7 +1836,7 @@
 
   <div class="rep-actions">
     <button class="btn reset" onclick="closeReportT3('1557')">إغلاق</button>
-    <button class="btn calc" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button class="btn calc" onclick="qlPrintReport()">طباعة / حفظ PDF</button>
   </div>
 </div>
 
@@ -1922,7 +1928,7 @@
 
   <div class="rep-actions">
     <button class="btn reset" onclick="closeReportT3('698')">إغلاق</button>
-    <button class="btn calc" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button class="btn calc" onclick="qlPrintReport()">طباعة / حفظ PDF</button>
   </div>
 </div>
 
@@ -1991,7 +1997,7 @@
 
   <div class="rep-actions">
     <button class="btn reset" onclick="closeReportT4('1557')">إغلاق</button>
-    <button class="btn calc" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button class="btn calc" onclick="qlPrintReport()">طباعة / حفظ PDF</button>
   </div>
 </div>
 
@@ -2060,7 +2066,7 @@
 
   <div class="rep-actions">
     <button class="btn reset" onclick="closeReportT4('698')">إغلاق</button>
-    <button class="btn calc" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button class="btn calc" onclick="qlPrintReport()">طباعة / حفظ PDF</button>
   </div>
 </div>
 
@@ -2524,6 +2530,46 @@ function niceStep(range, targetTicks){
 // The report copies the live chart canvas, so make sure the chart has actually been
 // drawn first - a chart that is still animating (or was just re-created) exports as a
 // blank white PNG, which is why the curve used to disappear in the printed PDF.
+/* صورة منحنى البروكتور للتقرير: عناوين محاور إنجليزية + محاور وملاحظة لو مفيش بيانات */
+function qlReportChartImage(p){
+  var c=document.getElementById('proctorChart'+p);
+  var ch=charts[p];
+  var hasData=false;
+  try{ hasData=!!(ch&&ch.data&&ch.data.datasets&&ch.data.datasets.some(function(d){return (d.data||[]).length>0;})); }catch(e){}
+  if(hasData){
+    var xo=null, yo=null, url=null;
+    try{
+      xo=ch.options.scales.x.title.text; yo=ch.options.scales.y.title.text;
+      ch.options.scales.x.title.text='Water Content (%)';
+      ch.options.scales.y.title.text='Dry Density ('+densityUnitLabel(p)+')';
+      ch.options.animation=false;
+      ch.update('none'); ch.resize(); ch.render();
+      url=c.toDataURL('image/png');
+    }catch(e){ url=null; }
+    try{
+      if(xo!=null) ch.options.scales.x.title.text=xo;
+      if(yo!=null) ch.options.scales.y.title.text=yo;
+      ch.update('none'); ch.render();
+    }catch(e){}
+    if(url) return url;
+  }
+  var w=820,h=380;
+  var t=document.createElement('canvas'); t.width=w; t.height=h;
+  var x=t.getContext('2d');
+  x.fillStyle='#fff'; x.fillRect(0,0,w,h);
+  var L=92,R=w-30,T=42,B=h-66,i,yy,xx;
+  x.strokeStyle='#e3e3e3'; x.lineWidth=1;
+  for(i=0;i<=5;i++){ yy=T+(B-T)*i/5; x.beginPath(); x.moveTo(L,yy); x.lineTo(R,yy); x.stroke(); }
+  for(i=0;i<=5;i++){ xx=L+(R-L)*i/5; x.beginPath(); x.moveTo(xx,T); x.lineTo(xx,B); x.stroke(); }
+  x.strokeStyle='#333'; x.lineWidth=1.4;
+  x.beginPath(); x.moveTo(L,T); x.lineTo(L,B); x.lineTo(R,B); x.stroke();
+  x.fillStyle='#333'; x.font='600 15px Arial'; x.textAlign='center';
+  x.fillText('Water Content (%)', (L+R)/2, B+40);
+  x.save(); x.translate(28,(T+B)/2); x.rotate(-Math.PI/2); x.fillText('Dry Density (g/cm³)',0,0); x.restore();
+  x.fillStyle='#777'; x.font='600 17px Arial';
+  x.fillText('Chart not available — run calculation first', (L+R)/2, (T+B)/2+6);
+  return t.toDataURL('image/png');
+}
 function forceChartRender(p){
   try{
     if(charts[p]){ charts[p].resize(); charts[p].update('none'); charts[p].render(); }
@@ -3055,9 +3101,12 @@ function getVal(id){
   return el ? el.value : '';
 }
 
+/* الخانة المحسوبة الفاضية تطلع «—» في التقرير مش شرطة صغيرة */
+function qEmpty(t){ t=String(t==null?'':t).trim(); return (t===''||t==='-'||t==='--'||t==='\u00b7')?'\u2014':t; }
+
 function rowsHtml(labelsAndValues){
   return labelsAndValues.map(([label,value])=>
-    `<div class="rep-row"><div class="rep-label">${label}</div><div class="rep-sep">:</div><div class="rep-value">${value || '-'}</div></div>`
+    `<div class="rep-row"><div class="rep-label">${label}</div><div class="rep-sep">:</div><div class="rep-value">${value || '—'}</div></div>`
   ).join('');
 }
 
@@ -3070,8 +3119,8 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   relabelUnitsInTable(document.getElementById('repMoistureTable'+p), mLabel, dLabel);
   relabelUnitsInTable(document.getElementById('repCompactionTable'+p), mLabel, dLabel);
 
-  document.getElementById(g('-reportNo')).textContent = getVal('reportNo'+p) || '-';
-  document.getElementById(g('-labRefNo')).textContent = getVal('labRefNo'+p) || '-';
+  document.getElementById(g('-reportNo')).textContent = getVal('reportNo'+p) || '—';
+  document.getElementById(g('-labRefNo')).textContent = getVal('labRefNo'+p) || '—';
   document.getElementById(g('-pageNo')).textContent = getVal('pageNo'+p) || '1 of 1';
 
   document.getElementById(g('-projectInfo')).innerHTML = rowsHtml([
@@ -3119,9 +3168,9 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   const rawMaxPt = lastMaxPt[p];
   const hasCorrection = hasD4718Correction(p);
   const maxPt = getReportPeak(p);
-  const mddText = maxPt ? maxPt.y.toFixed(3)+' '+dLabel : '--';
-  const rawMddText = rawMaxPt ? rawMaxPt.y.toFixed(3)+' '+dLabel : '--';
-  const omcText = maxPt ? maxPt.x.toFixed(2)+' %' : '--';
+  const mddText = maxPt ? maxPt.y.toFixed(3)+' '+dLabel : '—';
+  const rawMddText = rawMaxPt ? rawMaxPt.y.toFixed(3)+' '+dLabel : '—';
+  const omcText = maxPt ? maxPt.x.toFixed(2)+' %' : '—';
   const correctedOmc = hasCorrection && num(getVal('wcVal'+p))!==null;
   const resultRows = [
     [hasCorrection ? 'Corrected MDD (D4718)' : 'Maximum Dry Density (MDD)', mddText],
@@ -3147,12 +3196,12 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   for(let i=0;i<w1.length;i++){
     moistureBodyRows.push(`<tr>
       <td>${i+1}</td>
-      <td>${w1[i].value || '-'}</td>
-      <td>${w2[i].value || '-'}</td>
-      <td>${w3[i].value || '-'}</td>
-      <td>${wwCells[i].textContent}</td>
-      <td>${wdCells[i].textContent}</td>
-      <td>${moistCells[i].textContent}</td>
+      <td>${w1[i].value || '—'}</td>
+      <td>${w2[i].value || '—'}</td>
+      <td>${w3[i].value || '—'}</td>
+      <td>${qEmpty(wwCells[i].textContent)}</td>
+      <td>${qEmpty(wdCells[i].textContent)}</td>
+      <td>${qEmpty(moistCells[i].textContent)}</td>
     </tr>`);
   }
   document.getElementById(g('-moistureTableBody')).innerHTML = moistureBodyRows.join('');
@@ -3169,7 +3218,7 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   let compactionBodyRows = [];
   for(let i=0;i<m2.length;i++){
     const dryVal = num(drydCells[i].textContent); // already in the chosen display unit
-    let correctedText = '-';
+    let correctedText = '—';
     if(dryVal!==null && Pc!==null && Gm!==null && Pc>=0 && Pc<100 && Gm>0){
       const Pf = 100 - Pc;
       const dryVal_gcm3 = dryVal / df;
@@ -3180,12 +3229,12 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
     }
     compactionBodyRows.push(`<tr>
       <td>${i+1}</td>
-      <td>${m2[i].value || '-'}</td>
-      <td>${getVal('moldEmptyWeight'+p) || '-'}</td>
-      <td>${(M1!==null && num(m2[i].value)!==null) ? (num(m2[i].value)-M1).toFixed(1) : '-'}</td>
-      <td>${wetdCells[i].textContent}</td>
-      <td>${moist2Cells[i].textContent}</td>
-      <td>${drydCells[i].textContent}</td>
+      <td>${m2[i].value || '—'}</td>
+      <td>${getVal('moldEmptyWeight'+p) || '—'}</td>
+      <td>${(M1!==null && num(m2[i].value)!==null) ? (num(m2[i].value)-M1).toFixed(1) : '—'}</td>
+      <td>${qEmpty(wetdCells[i].textContent)}</td>
+      <td>${qEmpty(moist2Cells[i].textContent)}</td>
+      <td>${qEmpty(drydCells[i].textContent)}</td>
       <td>${correctedText}</td>
     </tr>`);
   }
@@ -3193,22 +3242,64 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
 
   // Snapshot of the live Proctor curve chart (rendered first - see forceChartRender)
   forceChartRender(p);
-  const canvas = document.getElementById('proctorChart'+p);
   try{
-    document.getElementById(g('-chartImg')).src = canvas.toDataURL('image/png');
+    document.getElementById(g('-chartImg')).src = qlReportChartImage(p);
   } catch(e){
     document.getElementById(g('-chartImg')).removeAttribute('src');
   }
 
-  document.getElementById(g('-remarks')).textContent = getVal('remarks'+p) || '-';
-  document.getElementById(g('-sign-tested')).textContent = getVal('techName'+p) || '-';
-  document.getElementById(g('-sign-checked')).textContent = getVal('checkedBy'+p) || '-';
-  document.getElementById(g('-sign-approved')).textContent = getVal('approvedBy'+p) || '-';
-  document.getElementById(g('-sign-date')).textContent = getVal('dateReported'+p) || getVal('testDate'+p) || '-';
+  document.getElementById(g('-remarks')).textContent = getVal('remarks'+p) || '—';
+  document.getElementById(g('-sign-tested')).textContent = getVal('techName'+p) || '—';
+  document.getElementById(g('-sign-checked')).textContent = getVal('checkedBy'+p) || '—';
+  document.getElementById(g('-sign-approved')).textContent = getVal('approvedBy'+p) || '—';
+  document.getElementById(g('-sign-date')).textContent = getVal('dateReported'+p) || getVal('testDate'+p) || '—';
 
   document.getElementById('reportOverlay'+p).style.display = 'block';
   document.body.classList.add('report-mode');
   window.scrollTo(0,0);
+}
+
+/* Lab letterhead (header/footer images from the platform settings) on the test report */
+function qlLhImages(){
+  try{ var o=JSON.parse(localStorage.getItem('qlp_letterhead_v1')||'{}'); return {h:o.h||null,f:o.f||null}; }catch(e){ return {h:null,f:null}; }
+}
+function qlApplyLetterhead(){
+  var pg=document.querySelector('.report-page'); if(!pg) return;
+  var im=qlLhImages();
+  var head=pg.querySelector('.ql-lh-head'), foot=pg.querySelector('.ql-lh-foot');
+  if(im.h&&im.h.src){ if(!head){ head=document.createElement('img'); head.className='ql-lh-head'; pg.insertBefore(head,pg.firstChild); } head.src=im.h.src; }
+  else if(head){ head.parentNode.removeChild(head); }
+  if(im.f&&im.f.src){ if(!foot){ foot=document.createElement('img'); foot.className='ql-lh-foot'; pg.appendChild(foot); } foot.src=im.f.src; }
+  else if(foot){ foot.parentNode.removeChild(foot); }
+}
+function qlPrintReport(){
+  /* طباعة تقرير الاختبار لوحده: بنفتح مستند بعرض ثابت ونصغره لصفحة A4 واحدة،
+     عشان التقرير ما يتقسمش على صفحتين مهما كان جهاز الطباعة */
+  var pg=document.querySelector('.report-page');
+  if(!pg){ window.print(); return; }
+  var lh=qlLhImages();
+  var css=''; Array.prototype.forEach.call(document.querySelectorAll('style'),function(st){ css+=st.textContent+'\n'; });
+  var head=(lh.h&&lh.h.src)?('<img class="ql-lh-head" src="'+lh.h.src+'" style="width:100%;height:auto;display:block;margin:0 0 3mm">'):'';
+  var foot=(lh.f&&lh.f.src)?('<img class="ql-lh-foot" src="'+lh.f.src+'" style="width:100%;height:auto;display:block;margin:3mm 0 0">'):'';
+  var w=window.open('','_blank','width=1000,height=1200');
+  if(!w){ window.print(); return; }
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Proctor Report</title>'
+    +'<style>'+css+'</style>'
+    +'<style>@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}html,body{margin:0;background:#fff}'
+    +'#qlwrap{width:900px;transform-origin:top left}'
+    +'.report-page{max-width:900px!important;width:900px!important;box-shadow:none!important;border-radius:0!important;margin:0!important}'
+    +'</style></head><body><div id="qlwrap">'+head+pg.outerHTML+foot+'</div>'
+    +'<scr'+'ipt>window.onload=function(){'
+    +'var r=document.getElementById("qlwrap"),pageH=281*3.7795-12,pageW=194*3.7795;'
+    +'var h=r.scrollHeight,w0=r.offsetWidth,k=Math.min(1,pageW/w0,pageH/h);'
+    +'var img=document.querySelector("#rp-chartImg");'
+    +'if(img&&k>0&&h*k<pageH-12){'
+    +'var cur=img.getBoundingClientRect().height||340;'
+    +'img.style.maxHeight="none";img.style.height=Math.round(cur+((pageH/k)-h))+"px";'
+    +'h=r.scrollHeight;k=Math.min(1,pageW/w0,pageH/h);}'
+    +'if(k<0.999){r.style.transform="scale("+k.toFixed(4)+")";document.body.style.height=Math.ceil(h*k)+"px";document.body.style.width=Math.ceil(w0*k)+"px";document.body.style.overflow="hidden";document.documentElement.style.height=Math.ceil(h*k)+"px";document.documentElement.style.width=Math.ceil(w0*k)+"px";document.documentElement.style.overflow="hidden";}'
+    +'setTimeout(function(){window.print();window.close();},800);};</scr'+'ipt></body></html>');
+  w.document.close();
 }
 
 function buildReport1557(){
@@ -3292,7 +3383,7 @@ function closeReportT4(p){
 
 function t2RowsHtml(labelsAndValues){
   return labelsAndValues.map(([label,value])=>
-    `<div class="t2-row"><div class="t2-label">${label}</div><div class="t2-sep">:</div><div class="t2-value">${(value===0?'0':value) || '-'}</div></div>`
+    `<div class="t2-row"><div class="t2-label">${label}</div><div class="t2-sep">:</div><div class="t2-value">${(value===0?'0':value) || '—'}</div></div>`
   ).join('');
 }
 
@@ -3456,9 +3547,9 @@ function buildTemplate2ReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   const dLabel = densityUnitLabel(p);
   const df = densityFactorOf(p);
 
-  document.getElementById(g('-reportNo')).textContent = getVal('reportNo'+p) || '-';
-  document.getElementById(g('-labRefNo')).textContent = getVal('labRefNo'+p) || '-';
-  document.getElementById(g('-issueDate')).textContent = getVal('issueDate'+p) || '-';
+  document.getElementById(g('-reportNo')).textContent = getVal('reportNo'+p) || '—';
+  document.getElementById(g('-labRefNo')).textContent = getVal('labRefNo'+p) || '—';
+  document.getElementById(g('-issueDate')).textContent = getVal('issueDate'+p) || '—';
   document.getElementById(g('-pageNo')).textContent = getVal('pageNo'+p) || '1 of 1';
 
   document.getElementById(g('-projectInfo')).innerHTML = t2RowsHtml([
@@ -3501,9 +3592,9 @@ function buildTemplate2ReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   ]);
 
   document.getElementById(g('-personnel')).innerHTML = `
-    <div><b>Tested By (Technician):</b> ${getVal('techName'+p) || '-'}</div>
-    <div><b>Checked By (Engineer):</b> ${getVal('checkedBy'+p) || '-'}</div>
-    <div><b>Approved By (Manager):</b> ${getVal('approvedBy'+p) || '-'}</div>
+    <div><b>Tested By (Technician):</b> ${getVal('techName'+p) || '—'}</div>
+    <div><b>Checked By (Engineer):</b> ${getVal('checkedBy'+p) || '—'}</div>
+    <div><b>Approved By (Manager):</b> ${getVal('approvedBy'+p) || '—'}</div>
   `;
 
   // Moisture content table with optional specification pass/fail per trial
@@ -3526,12 +3617,12 @@ function buildTemplate2ReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
     }
     moistureRows.push(`<tr>
       <td>${i+1}</td>
-      <td>${w1[i].value || '-'}</td>
-      <td>${w2[i].value || '-'}</td>
-      <td>${w3[i].value || '-'}</td>
-      <td>${wwCells[i].textContent}</td>
-      <td>${wdCells[i].textContent}</td>
-      <td>${moistCells[i].textContent}</td>
+      <td>${w1[i].value || '—'}</td>
+      <td>${w2[i].value || '—'}</td>
+      <td>${w3[i].value || '—'}</td>
+      <td>${qEmpty(wwCells[i].textContent)}</td>
+      <td>${qEmpty(wdCells[i].textContent)}</td>
+      <td>${qEmpty(moistCells[i].textContent)}</td>
       <td>${specMin!==null?specMin.toFixed(1):'-'}</td>
       <td>${specMax!==null?specMax.toFixed(1):'-'}</td>
       <td class="${pfClass}">${pf}</td>
@@ -3574,12 +3665,12 @@ function buildTemplate2ReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
     }
     compactionRows.push(`<tr>
       <td>${i+1}</td>
-      <td>${m2[i].value || '-'}</td>
-      <td>${getVal('moldEmptyWeight'+p) || '-'}</td>
+      <td>${m2[i].value || '—'}</td>
+      <td>${getVal('moldEmptyWeight'+p) || '—'}</td>
       <td>${(M1!==null && num(m2[i].value)!==null) ? (num(m2[i].value)-M1).toFixed(1) : '-'}</td>
-      <td>${wetdCells[i].textContent}</td>
-      <td>${moist2Cells[i].textContent}</td>
-      <td>${drydCells[i].textContent}</td>
+      <td>${qEmpty(wetdCells[i].textContent)}</td>
+      <td>${qEmpty(moist2Cells[i].textContent)}</td>
+      <td>${qEmpty(drydCells[i].textContent)}</td>
       <td>${correctedVal!==null?correctedVal.toFixed(3):'-'}</td>
       <td>${minDryDensity!==null?minDryDensity.toFixed(3):'-'}</td>
       <td class="${pfClass}">${pf}</td>
@@ -3640,7 +3731,7 @@ function buildTemplate2ReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
     ['Sieve Analysis (>4.75mm)', getVal('sieveAnalysisNote'+p)]
   ]);
 
-  document.getElementById(g('-remarks')).textContent = getVal('remarks'+p) || '-';
+  document.getElementById(g('-remarks')).textContent = getVal('remarks'+p) || '—';
 
   document.getElementById('reportOverlayT2_'+p).style.display = 'block';
   document.body.classList.add('report-mode');
@@ -3649,7 +3740,7 @@ function buildTemplate2ReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
 
 function t3RowsHtml(labelsAndValues){
   return labelsAndValues.map(([label,value])=>
-    `<div class="t3-row"><div class="t3-label">${label}</div><div class="t3-value">${(value===0?'0':value) || '-'}</div></div>`
+    `<div class="t3-row"><div class="t3-label">${label}</div><div class="t3-value">${(value===0?'0':value) || '—'}</div></div>`
   ).join('');
 }
 
@@ -3659,9 +3750,9 @@ function buildTemplate3ReportGeneric(p, idPrefix, energyLabel){
   const df = densityFactorOf(p);
   const testMethodLabel = (p==='698') ? 'ASTM D698 (Standard Proctor)' : 'ASTM D1557 (Modified Proctor)';
 
-  document.getElementById(g('-reportNo')).textContent = getVal('reportNo'+p) || '-';
-  document.getElementById(g('-sampleId')).textContent = getVal('sampleNo'+p) || '-';
-  document.getElementById(g('-dateTested')).textContent = getVal('testDate'+p) || '-';
+  document.getElementById(g('-reportNo')).textContent = getVal('reportNo'+p) || '—';
+  document.getElementById(g('-sampleId')).textContent = getVal('sampleNo'+p) || '—';
+  document.getElementById(g('-dateTested')).textContent = getVal('testDate'+p) || '—';
   document.getElementById(g('-pageNo')).textContent = getVal('pageNo'+p) || '1 of 1';
 
   document.getElementById(g('-projectInfo')).innerHTML = t3RowsHtml([
@@ -3701,7 +3792,7 @@ function buildTemplate3ReportGeneric(p, idPrefix, energyLabel){
   for(let i=0;i<w1.length;i++){
     moistureRows.push(`<tr>
       <td>${i+1}</td><td>${w1[i].value||'-'}</td><td>${w2[i].value||'-'}</td><td>${w3[i].value||'-'}</td>
-      <td>${wwCells[i].textContent}</td><td>${wdCells[i].textContent}</td><td>${moistCells[i].textContent}</td>
+      <td>${qEmpty(wwCells[i].textContent)}</td><td>${qEmpty(wdCells[i].textContent)}</td><td>${qEmpty(moistCells[i].textContent)}</td>
     </tr>`);
   }
   document.getElementById(g('-moistureTableBody')).innerHTML = moistureRows.join('');
@@ -3732,9 +3823,9 @@ function buildTemplate3ReportGeneric(p, idPrefix, energyLabel){
       <td>${m2[i].value||'-'}</td>
       <td>${getVal('moldEmptyWeight'+p)||'-'}</td>
       <td>${(M1!==null && num(m2[i].value)!==null) ? (num(m2[i].value)-M1).toFixed(1) : '-'}</td>
-      <td>${wetdCells[i].textContent}</td>
-      <td>${moist2Cells[i].textContent}</td>
-      <td>${drydCells[i].textContent}</td>
+      <td>${qEmpty(wetdCells[i].textContent)}</td>
+      <td>${qEmpty(moist2Cells[i].textContent)}</td>
+      <td>${qEmpty(drydCells[i].textContent)}</td>
       <td>${correctedText}</td>
     </tr>`);
   }
@@ -3742,7 +3833,8 @@ function buildTemplate3ReportGeneric(p, idPrefix, energyLabel){
 
   // Chart: reuse the live canvas snapshot (keeps the user's chosen style/theme)
   try{
-    document.getElementById(g('-chartImg')).src = (forceChartRender(p), document.getElementById('proctorChart'+p).toDataURL('image/png'));
+    forceChartRender(p);
+    document.getElementById(g('-chartImg')).src = qlReportChartImage(p);
   } catch(e){
     document.getElementById(g('-chartImg')).removeAttribute('src');
   }
@@ -3790,11 +3882,11 @@ function buildTemplate3ReportGeneric(p, idPrefix, energyLabel){
     badge.className = 't3-badge neutral';
   }
 
-  document.getElementById(g('-remarks')).textContent = getVal('remarks'+p) || '-';
-  document.getElementById(g('-sign-tested')).textContent = getVal('techName'+p) || '-';
-  document.getElementById(g('-sign-checked')).textContent = getVal('checkedBy'+p) || '-';
-  document.getElementById(g('-sign-approved')).textContent = getVal('approvedBy'+p) || '-';
-  document.getElementById(g('-sign-date')).textContent = getVal('dateReported'+p) || getVal('testDate'+p) || '-';
+  document.getElementById(g('-remarks')).textContent = getVal('remarks'+p) || '—';
+  document.getElementById(g('-sign-tested')).textContent = getVal('techName'+p) || '—';
+  document.getElementById(g('-sign-checked')).textContent = getVal('checkedBy'+p) || '—';
+  document.getElementById(g('-sign-approved')).textContent = getVal('approvedBy'+p) || '—';
+  document.getElementById(g('-sign-date')).textContent = getVal('dateReported'+p) || getVal('testDate'+p) || '—';
 
   document.getElementById('reportOverlayT3_'+p).style.display = 'block';
   document.body.classList.add('report-mode');
@@ -3938,14 +4030,14 @@ function buildTemplate4ReportGeneric(p, idPrefix, astmDesignation){
     `ASTM ${astmDesignation} Procedure ${procedureLetter}` +
     (num(getVal('pcVal'+p))!==null ? ' — ASTM D4718 Oversize Correction Applied to Each Test Point' : '');
 
-  document.getElementById(g('-prepMethod')).textContent = getVal('samplePrep'+p) || '-';
-  document.getElementById(g('-hammerWt')).textContent = getVal('hammerWeight'+p) || '-';
-  document.getElementById(g('-hammerDrop')).textContent = getVal('dropHeight'+p) || '-';
-  document.getElementById(g('-numLayers')).textContent = getVal('numLayers'+p) || '-';
-  document.getElementById(g('-blows')).textContent = getVal('blowsPerLayer'+p) || '-';
+  document.getElementById(g('-prepMethod')).textContent = getVal('samplePrep'+p) || '—';
+  document.getElementById(g('-hammerWt')).textContent = getVal('hammerWeight'+p) || '—';
+  document.getElementById(g('-hammerDrop')).textContent = getVal('dropHeight'+p) || '—';
+  document.getElementById(g('-numLayers')).textContent = getVal('numLayers'+p) || '—';
+  document.getElementById(g('-blows')).textContent = getVal('blowsPerLayer'+p) || '—';
   const vol = num(getVal('moldVol'+p));
   document.getElementById(g('-moldSize')).textContent = vol ? (vol/1000).toFixed(3)+' L ('+vol+' cm³)' : '-';
-  document.getElementById(g('-sieve')).textContent = getVal('sieveUsed'+p) || '-';
+  document.getElementById(g('-sieve')).textContent = getVal('sieveUsed'+p) || '—';
   document.getElementById(g('-nmllpi')).textContent =
     `${getVal('naturalMoisture'+p)||'-'} / ${getVal('liquidLimit'+p)||'-'} / ${getVal('plasticityIndex'+p)||'-'}`;
   document.getElementById(g('-spg')).textContent = Gs ? Gs.toFixed(2) : '-';
@@ -3953,9 +4045,9 @@ function buildTemplate4ReportGeneric(p, idPrefix, astmDesignation){
     `${getVal('percentRetained34in'+p)||'-'} / ${getVal('percentPassingNo200'+p)||'-'}`;
   document.getElementById(g('-classification')).textContent =
     `${getVal('soilClassification'+p)||'-'} / ${getVal('aashtoClass'+p)||'-'}`;
-  document.getElementById(g('-dateSampled')).textContent = getVal('dateReceived'+p) || '-';
-  document.getElementById(g('-dateTested')).textContent = getVal('testDate'+p) || '-';
-  document.getElementById(g('-testedBy')).textContent = getVal('techName'+p) || '-';
+  document.getElementById(g('-dateSampled')).textContent = getVal('dateReceived'+p) || '—';
+  document.getElementById(g('-dateTested')).textContent = getVal('testDate'+p) || '—';
+  document.getElementById(g('-testedBy')).textContent = getVal('techName'+p) || '—';
 
   // Build both curves: uncorrected (raw dry density) and Rock Corrected (D4718 per-point correction)
   const canTable = document.getElementById('canTable'+p);
@@ -3986,8 +4078,8 @@ function buildTemplate4ReportGeneric(p, idPrefix, astmDesignation){
       }
     }
     dataRows.push({
-      wmws: m2[i].value || '-', wm: getVal('moldEmptyWeight'+p) || '-',
-      wwt: w1[i].value || '-', wdt: w2[i].value || '-', tare: w3[i].value || '-',
+      wmws: m2[i].value || '—', wm: getVal('moldEmptyWeight'+p) || '—',
+      wwt: w1[i].value || '—', wdt: w2[i].value || '—', tare: w3[i].value || '—',
       moisture: moist2Cells[i].textContent, dryDensity: drydCells[i].textContent
     });
   }
@@ -4013,7 +4105,7 @@ function buildTemplate4ReportGeneric(p, idPrefix, astmDesignation){
   // Testing data table (row-per-field, column-per-trial, matching the classic layout)
   const fixed = (value, places) => {
     const parsed = num(value);
-    return parsed === null ? (value || '-') : parsed.toFixed(places);
+    return parsed === null ? (value || '—') : parsed.toFixed(places);
   };
   const fieldRows = [
     ['WM+WS', r=>fixed(r.wmws,1)], ['WM', r=>r.wm], ['WW+T', r=>r.wwt], ['WD+T', r=>r.wdt],
@@ -4035,12 +4127,12 @@ function buildTemplate4ReportGeneric(p, idPrefix, astmDesignation){
     ['Uncorrected MDD', maxUncorrected.y.toFixed(3)+' '+dLabel]
   ]) : 'No D4718 correction applied';
 
-  document.getElementById(g('-materialDesc')).textContent = getVal('soilDescription'+p) || '-';
-  document.getElementById(g('-remarks')).textContent = getVal('remarks'+p) || '-';
-  document.getElementById(g('-projectNo')).textContent = getVal('reportNo'+p) || getVal('sampleNo'+p) || '-';
-  document.getElementById(g('-client')).textContent = getVal('clientName'+p) || '-';
-  document.getElementById(g('-project')).textContent = getVal('projectName'+p) || '-';
-  document.getElementById(g('-contract')).textContent = getVal('contractNo'+p) || '-';
+  document.getElementById(g('-materialDesc')).textContent = getVal('soilDescription'+p) || '—';
+  document.getElementById(g('-remarks')).textContent = getVal('remarks'+p) || '—';
+  document.getElementById(g('-projectNo')).textContent = getVal('reportNo'+p) || getVal('sampleNo'+p) || '—';
+  document.getElementById(g('-client')).textContent = getVal('clientName'+p) || '—';
+  document.getElementById(g('-project')).textContent = getVal('projectName'+p) || '—';
+  document.getElementById(g('-contract')).textContent = getVal('contractNo'+p) || '—';
 
   document.getElementById('reportOverlayT4_'+p).style.display = 'block';
   document.body.classList.add('report-mode');
@@ -4121,7 +4213,7 @@ async function exportReportToExcel(p, testMethodLabel, energyLabel){
     if(fillArgb) c1.fill = {type:'pattern', pattern:'solid', fgColor:{argb:fillArgb}};
     ws.mergeCells(r,2,r,FULL_SPAN);
     const c2 = ws.getCell(r,2);
-    c2.value = (value===0?'0':value) || '-';
+    c2.value = (value===0?'0':value) || '—';
     c2.border = thinBorder;
     c2.alignment = {horizontal:'left', vertical:'middle', wrapText:true};
     if(fillArgb) c2.fill = {type:'pattern', pattern:'solid', fgColor:{argb:fillArgb}};
@@ -4143,7 +4235,7 @@ async function exportReportToExcel(p, testMethodLabel, energyLabel){
   function tableDataRow(values, rowIndex, overrideFills){
     values.forEach((v,idx)=>{
       const cell = ws.getCell(r, idx+1);
-      cell.value = (v===0?'0':v) || '-';
+      cell.value = (v===0?'0':v) || '—';
       cell.border = thinBorder;
       cell.alignment = {horizontal:'center'};
       if(overrideFills && overrideFills[idx]!==undefined){
@@ -4180,7 +4272,7 @@ async function exportReportToExcel(p, testMethodLabel, energyLabel){
         if(fillArgb) c1.fill = {type:'pattern', pattern:'solid', fgColor:{argb:fillArgb}};
         if(valueColEnd>valueColStart) ws.mergeCells(rr, valueColStart, rr, valueColEnd);
         const c2 = ws.getCell(rr, valueColStart);
-        c2.value = (value===0?'0':value) || '-';
+        c2.value = (value===0?'0':value) || '—';
         c2.font = {size:8.5};
         c2.border = thinBorder;
         c2.alignment = {horizontal:'left', vertical:'middle', wrapText:true};

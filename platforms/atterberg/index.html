@@ -1084,6 +1084,9 @@ body.ltr .equip-table td {
   #tab-report { display: block !important; }
 
   /* ── Report wrapper: full width, no decorations ── */
+  .ql-lh-head,.ql-lh-foot{width:100%;height:auto;display:block}
+  .ql-lh-head{margin:0 0 4px}
+  .ql-lh-foot{margin:6px 0 0}
   .report-wrapper {
     border: none !important;
     box-shadow: none !important;
@@ -1980,7 +1983,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
         <div class="result-card" id="rsLICard" style="background:var(--secondary);">
           <div class="result-label">Liquidity Index (LI)</div>
           <div class="result-value" id="rsLI">—</div>
-          <div class="result-unit" id="rsLINote" style="font-size:10px;">§3.1.8</div>
+          <div class="result-unit" id="rsLINote" style="font-size:10px;"></div>
         </div>
         <div class="result-card classification" id="rsClassCard">
           <div class="result-label">USCS Classification</div>
@@ -2200,7 +2203,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
         <div class="rpt-result-cell">
           <div class="r-lbl">Liquidity Index (LI)</div>
           <div class="r-val" style="font-size:13px;" id="rpt_LI">—</div>
-          <div class="r-unit">§3.1.8</div>
+          <div class="r-unit" id="rpt_LINote"></div>
         </div>
         <div class="rpt-result-cell">
           <div class="r-lbl">USCS Classification</div>
@@ -3005,7 +3008,7 @@ function updateSummaryCards(llVal, plVal) {
       if (rsClass) rsClass.textContent = 'NP';
       if (rsClassNote) rsClassNote.textContent = 'Nonplastic';
       if (rsLI) rsLI.textContent = '—';
-      if (rsLINote) rsLINote.textContent = 'NP §3.1.8';
+      if (rsLINote) rsLINote.textContent = 'NP';
     } else {
       const pi = llVal - plVal;
       if (rsPI) rsPI.textContent = Math.round(pi).toString();
@@ -3018,14 +3021,14 @@ function updateSummaryCards(llVal, plVal) {
       // LI is calculated on-demand if natural water content field exists
       // For now show '—' with note to enter natural water content
       if (rsLI) rsLI.textContent = '—';
-      if (rsLINote) rsLINote.textContent = 'LI = (w-PL)/PI §3.1.8';
+      if (rsLINote) rsLINote.textContent = 'LI = (w-PL)/PI';
     }
   } else {
     if (rsPI) rsPI.textContent = '—';
     if (rsClass) rsClass.textContent = '—';
     if (rsClassNote) rsClassNote.textContent = '';
     if (rsLI) rsLI.textContent = '—';
-    if (rsLINote) rsLINote.textContent = '§3.1.8';
+    if (rsLINote) rsLINote.textContent = '';
   }
 }
 
@@ -3114,8 +3117,7 @@ function renderFlowChartReport() {
   const canvas = document.getElementById('flowChartReport');
   if (!canvas) return;
   if (chartFlowReport) { chartFlowReport.destroy(); chartFlowReport = null; }
-  if (points.length < 2) return;
-  chartFlowReport = buildFlowChart(canvas, points, false);
+  chartFlowReport = buildFlowChart(canvas, points, true);   /* تقرير: خط وأرقام أكبر للطباعة */
 }
 
 /* ==============================================================
@@ -3191,9 +3193,30 @@ function buildFlowChart(canvas, points, isLarge) {
 
   const scatterData = points.map(p => ({ x: p.N, y: p.wc }));
 
-  const minWC = Math.min(...wc);
-  const maxWC = Math.max(...wc);
+  const hasPts = wc.length > 0;
+  const minWC = hasPts ? Math.min(...wc) : 15;
+  const maxWC = hasPts ? Math.max(...wc) : 35;
   const pad = Math.max((maxWC - minWC) * 0.3, 3);
+  /* مقياس منتظم: الحدود على مضاعفات 5 والخطوة 5 */
+  const yMin = Math.max(0, Math.floor((minWC - pad) / 5) * 5);
+  const yMax = Math.ceil((maxWC + pad) / 5) * 5;
+
+  /* من غير قراءات: الرسمة تفضل بمحاورها وشبكتها وأرقامها، مع سطر صغير في النص */
+  const flowNotePlugin = {
+    id: 'flowNote',
+    afterDraw(chart) {
+      if (hasPts) return;
+      const { ctx, chartArea } = chart;
+      ctx.save();
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = `${isLarge ? 11 : 9}px Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Chart not available — run calculation first',
+        (chartArea.left + chartArea.right) / 2, (chartArea.top + chartArea.bottom) / 2);
+      ctx.restore();
+    }
+  };
 
   return new Chart(canvas, {
     type: 'scatter',
@@ -3262,25 +3285,26 @@ function buildFlowChart(canvas, points, isLarge) {
           max: 50,
           title: { display: true, text: 'Number of Blows (N)', font: { size: isLarge ? 11 : 8, family: 'Arial', weight: '600' }, color: '#374151' },
           ticks: {
-            font: { size: isLarge ? 10 : 7, family: 'Arial' },
+            font: { size: isLarge ? 11 : 8, family: 'Arial' },
             color: '#4b5563',
+            maxRotation: 0, minRotation: 0, autoSkip: false,
             callback: v => [10, 15, 20, 25, 30, 35, 40, 50].includes(Math.round(v)) ? Math.round(v) : null
           },
           grid: { color: 'rgba(156,163,175,0.25)', lineWidth: 0.7 },
           border: { color: '#9ca3af' }
         },
         y: {
-          min: Math.max(0, minWC - pad),
-          max: maxWC + pad,
+          min: yMin,
+          max: yMax,
           title: { display: true, text: 'Water Content (%)', font: { size: isLarge ? 11 : 8, family: 'Arial', weight: '600' }, color: '#374151' },
-          ticks: { font: { size: isLarge ? 10 : 7, family: 'Arial' }, color: '#4b5563' },
+          ticks: { font: { size: isLarge ? 11 : 8, family: 'Arial' }, color: '#4b5563', stepSize: 5, maxRotation: 0, minRotation: 0, padding: 2 },
           grid: { color: 'rgba(156,163,175,0.25)', lineWidth: 0.7 },
           border: { color: '#9ca3af' }
         }
       },
       plugins: {
         legend: {
-          display: true,
+          display: hasPts,
           position: 'top',
           labels: {
             font: { size: isLarge ? 10 : 7, family: 'Arial' },
@@ -3300,7 +3324,8 @@ function buildFlowChart(canvas, points, isLarge) {
           }
         }
       }
-    }
+    },
+    plugins: [flowNotePlugin]
   });
 }
 
@@ -3322,7 +3347,7 @@ function renderPlasticityChartReport() {
   if (chartPlasticityReport) { chartPlasticityReport.destroy(); chartPlasticityReport = null; }
   const llVal = calcLL();
   const plVal = getPLValue();
-  chartPlasticityReport = buildPlasticityChart(canvas, llVal, plVal, false);
+  chartPlasticityReport = buildPlasticityChart(canvas, llVal, plVal, true);   /* تقرير: خط وأرقام أكبر للطباعة */
 }
 
 function getPLValue() {
@@ -3464,17 +3489,19 @@ function buildPlasticityChart(canvas, llVal, plVal, isLarge) {
       const fs = isLarge ? 10 : 7.5;
       ctx.save();
 
-      // Zone labels — dark grey, uniform color (professional/monochrome)
+      // Zone labels — centred in their own zones, clear of the A-line and U-line
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.font = `bold ${fs}px Arial`;
       ctx.fillStyle = '#374151';
-      ctx.fillText('CL', x.getPixelForValue(32), y.getPixelForValue(13));
-      ctx.fillText('CH', x.getPixelForValue(63), y.getPixelForValue(27));
+      ctx.fillText('CL', x.getPixelForValue(34), y.getPixelForValue(17));   // A-line here is 10.2
+      ctx.fillText('CH', x.getPixelForValue(54), y.getPixelForValue(30));   // A-line here is 24.8
       ctx.fillStyle = '#6b7280';
-      ctx.fillText('ML', x.getPixelForValue(32), y.getPixelForValue(3.5));
-      ctx.fillText('MH', x.getPixelForValue(65), y.getPixelForValue(6.5));
-      ctx.font = `bold ${Math.max(6.5, fs - 1)}px Arial`;
+      ctx.fillText('ML', x.getPixelForValue(40), y.getPixelForValue(5));    // A-line here is 14.6
+      ctx.fillText('MH', x.getPixelForValue(66), y.getPixelForValue(13));   // A-line here is 33.6
+      ctx.font = `bold ${Math.max(6, fs - 1.5)}px Arial`;
       ctx.fillStyle = '#9ca3af';
-      ctx.fillText('CL-ML', x.getPixelForValue(21), y.getPixelForValue(5.2));
+      ctx.fillText('CL-ML', x.getPixelForValue(23), y.getPixelForValue(6.2)); // thin wedge, A-line here is 2.2
 
       // LL=50 vertical divider — clean dashed line
       ctx.strokeStyle = '#9ca3af';
@@ -3488,7 +3515,10 @@ function buildPlasticityChart(canvas, llVal, plVal, isLarge) {
       ctx.setLineDash([]);
       ctx.font = `${Math.max(6, fs - 1.5)}px Arial`;
       ctx.fillStyle = '#9ca3af';
-      ctx.fillText('LL=50', x50px + 2, y.getPixelForValue(33));
+      ctx.textAlign = 'left';
+      ctx.fillText('LL=50', x50px + 2, y.getPixelForValue(1.5));
+      ctx.textAlign = 'start';
+      ctx.textBaseline = 'alphabetic';
       ctx.restore();
     }
   };
@@ -3505,14 +3535,14 @@ function buildPlasticityChart(canvas, llVal, plVal, isLarge) {
         x: {
           min: 0, max: 90,
           title: { display: true, text: 'Liquid Limit LL (%)', font: { size: isLarge ? 11 : 8, family: 'Arial', weight: '600' }, color: '#374151' },
-          ticks: { font: { size: isLarge ? 10 : 7, family: 'Arial' }, color: '#4b5563', stepSize: 10 },
+          ticks: { font: { size: isLarge ? 12 : 9, family: 'Arial' }, color: '#4b5563', stepSize: 10, maxRotation: 0, minRotation: 0 },
           grid: { color: 'rgba(156,163,175,0.25)', lineWidth: 0.7 },
           border: { color: '#9ca3af' }
         },
         y: {
           min: 0, max: 35,
           title: { display: true, text: 'Plasticity Index PI (%)', font: { size: isLarge ? 11 : 8, family: 'Arial', weight: '600' }, color: '#374151' },
-          ticks: { font: { size: isLarge ? 10 : 7, family: 'Arial' }, color: '#4b5563', stepSize: 5 },
+          ticks: { font: { size: isLarge ? 11 : 8, family: 'Arial' }, color: '#4b5563', stepSize: 5, maxRotation: 0, minRotation: 0 },
           grid: { color: 'rgba(156,163,175,0.25)', lineWidth: 0.7 },
           border: { color: '#9ca3af' }
         }
@@ -4022,7 +4052,57 @@ function _restoreChartAfterPrint(snapshot) {
   chart.render();
 }
 
+/* Lab letterhead (header/footer images from the platform settings) on the test report */
+function qlLhImages(){
+  try{ var o=JSON.parse(localStorage.getItem('qlp_letterhead_v1')||'{}'); return {h:o.h||null,f:o.f||null}; }catch(e){ return {h:null,f:null}; }
+}
+function qlApplyLetterhead(){
+  var pg=document.getElementById('reportWrapper'); if(!pg) return;
+  var im=qlLhImages();
+  var head=pg.querySelector('.ql-lh-head'), foot=pg.querySelector('.ql-lh-foot');
+  if(im.h&&im.h.src){ if(!head){ head=document.createElement('img'); head.className='ql-lh-head'; pg.insertBefore(head,pg.firstChild); } head.src=im.h.src; }
+  else if(head){ head.parentNode.removeChild(head); }
+  if(im.f&&im.f.src){ if(!foot){ foot=document.createElement('img'); foot.className='ql-lh-foot'; pg.appendChild(foot); } foot.src=im.f.src; }
+  else if(foot){ foot.parentNode.removeChild(foot); }
+}
+
+/* طباعة تقرير الاختبار لوحده: مستند بعرض ثابت يتصغر لصفحة A4 واحدة */
+function qlPrintWindow(rootId){
+  var root=document.getElementById(rootId); if(!root){ window.print(); return; }
+  var lh=qlLhImages();
+  var clone=root.cloneNode(true);
+  var srcs=root.querySelectorAll('canvas'), dsts=clone.querySelectorAll('canvas');
+  for(var i=0;i<dsts.length;i++){
+    var cv=srcs[i]; if(!cv) continue;
+    var im=document.createElement('img');
+    try{ im.src=cv.toDataURL('image/png'); }catch(e){ continue; }
+    var r0=cv.getBoundingClientRect();
+    im.setAttribute('width',Math.round(r0.width||cv.width));
+    im.setAttribute('height',Math.round(r0.height||cv.height));
+    im.style.cssText='width:100%;height:100%;object-fit:contain;display:block';
+    dsts[i].parentNode.replaceChild(im,dsts[i]);
+  }
+  var css=''; Array.prototype.forEach.call(document.querySelectorAll('style'),function(st){ css+=st.textContent+'\n'; });
+  var head=(lh.h&&lh.h.src)?('<img class="ql-lh-head" src="'+lh.h.src+'" style="width:100%;height:auto;display:block;margin:0 0 3mm">'):'';
+  var foot=(lh.f&&lh.f.src)?('<img class="ql-lh-foot" src="'+lh.f.src+'" style="width:100%;height:auto;display:block;margin:3mm 0 0">'):'';
+  var w=window.open('','_blank','width=1000,height=1200');
+  if(!w){ window.print(); return; }
+  w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>Atterberg Limits Report</title>'
+    +'<style>'+css+'</style>'
+    +'<style>@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}html,body{margin:0;background:#fff}'
+    +'#qlwrap{width:900px;transform-origin:top left}'
+    +'.report-wrapper{width:900px!important;max-width:900px!important;margin:0!important;border:none!important;box-shadow:none!important;padding:0!important}'
+    +'</style></head><body><div id="qlwrap">'+head+clone.outerHTML+foot+'</div>'
+    +'<scr'+'ipt>window.onload=function(){'
+    +'var r=document.getElementById("qlwrap"),pageH=281*3.7795-12,pageW=194*3.7795;'
+    +'var h=r.scrollHeight,w0=r.offsetWidth;var k=Math.min(1,pageW/w0,pageH/h);'
+    +'if(k<0.999){r.style.transform="scale("+k.toFixed(4)+")";document.body.style.height=Math.ceil(h*k)+"px";document.body.style.width=Math.ceil(w0*k)+"px";document.body.style.overflow="hidden";document.documentElement.style.height=Math.ceil(h*k)+"px";document.documentElement.style.width=Math.ceil(w0*k)+"px";document.documentElement.style.overflow="hidden";}'
+    +'setTimeout(function(){window.print();window.close();},800);};</scr'+'ipt></body></html>');
+  w.document.close();
+}
+
 function printReport() {
+  try{ qlApplyLetterhead(); }catch(e){}
   switchTab(5);
   // Small delay to let charts render in report tab first
   setTimeout(() => {
@@ -4037,7 +4117,7 @@ function printReport() {
     // Another tick to let canvas repaint before browser captures it
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        window.print();
+        qlPrintWindow('reportWrapper');
       });
     });
   }, 600);

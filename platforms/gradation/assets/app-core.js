@@ -1280,7 +1280,7 @@ function printReport(){
         img.style.cssText='width:100%;height:auto;display:block;border:0.5px solid #ccc;border-radius:3px;';
         liveDiv.replaceWith(img);
       } else {
-        liveDiv.innerHTML='<div style="text-align:center;padding:20mm;color:#aaa;font-size:8pt">⚠ Chart not available — run calculation first — شغّل الحساب </div>';
+        liveDiv.innerHTML='<div style="text-align:center;padding:20mm;color:#aaa;font-size:8pt">Chart not available — run calculation first</div>';
       }
     }
     const w=window.open('','_blank','width=900,height=1200');

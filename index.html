@@ -110,6 +110,11 @@
       <label><input type="checkbox" id="rptA" onchange="rptToggle('a',this.checked)"> الأتربيرج D4318</label>
       <label><input type="checkbox" id="rptP" onchange="rptToggle('p',this.checked)"> البروكتور D1557/D698</label>
     </div>
+    <div class="rpt-style">
+      <span>نمط التقرير:</span>
+      <label><input type="radio" name="rptStyle" value="color" checked onchange="setRptStyle('color')"> ملوّن</label>
+      <label><input type="radio" name="rptStyle" value="classic" onchange="setRptStyle('classic')"> كلاسيك (أبيض وأسود)</label>
+    </div>
     <button class="btn primary" id="rptBtn" onclick="openCombinedReport()">اطبع التقرير المجمّع / احفظه PDF</button>
     <div class="note ok" id="rptNote">بيطبع المعلَّم بس، وبيانات المشروع والعميل والعينة بتظهر مرة واحدة فوق.</div>
   </div>
