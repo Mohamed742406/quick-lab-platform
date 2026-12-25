@@ -3260,6 +3260,22 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   window.scrollTo(0,0);
 }
 
+
+/* ── معاينة قبل الطباعة: شريط فيه زرار الطباعة بدل ما يطبع أوتوماتيك ── */
+function __ppBarWin(w){
+  try{
+    if(!w||!w.document||!w.document.body) return;
+    if(w.document.getElementById('ppbar')) return;
+    var d=w.document.createElement('div'); d.id='ppbar';
+    d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#1E3A8A;color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;font:700 14px Cairo,Arial,sans-serif;direction:rtl';
+    var s=w.document.createElement('span'); s.textContent='معاينة قبل الطباعة — راجع التقرير وبعدين اطبع أو احفظ PDF';
+    var b=w.document.createElement('button'); b.textContent='🖨 اطبع / احفظ PDF';
+    b.style.cssText='margin-inline-start:auto;background:#fff;color:#1E3A8A;border:0;border-radius:8px;padding:8px 18px;font:800 14px Cairo,Arial,sans-serif;cursor:pointer';
+    b.onclick=function(){ try{ w.focus(); w.print(); }catch(e){} };
+    d.appendChild(s); d.appendChild(b); w.document.body.appendChild(d);
+    w.document.body.style.paddingTop='46px';
+  }catch(e){}
+}
 /* Lab letterhead (header/footer images from the platform settings) on the test report */
 function qlLhImages(){
   try{ if(window.__LH_IMGS&&(window.__LH_IMGS.h||window.__LH_IMGS.f)) return {h:window.__LH_IMGS.h||null,f:window.__LH_IMGS.f||null}; }catch(e){}
@@ -3300,7 +3316,7 @@ function qlPrintReport(){
     +'img.style.maxHeight="none";img.style.height=Math.round(cur+((pageH/k)-h))+"px";'
     +'h=r.scrollHeight;k=Math.min(1,pageW/w0,pageH/h);}'
     +'if(k<0.999){r.style.transform="scale("+k.toFixed(4)+")";document.body.style.height=Math.ceil(h*k)+"px";document.body.style.width=Math.ceil(w0*k)+"px";document.body.style.overflow="hidden";document.documentElement.style.height=Math.ceil(h*k)+"px";document.documentElement.style.width=Math.ceil(w0*k)+"px";document.documentElement.style.overflow="hidden";}'
-    +'setTimeout(function(){window.print();window.close();},800);};</scr'+'ipt></body></html>');
+    +'setTimeout(function(){try{window.opener.__ppBarWin(window);}catch(e){}},800);};</scr'+'ipt></body></html>');
   w.document.close();
 }
 

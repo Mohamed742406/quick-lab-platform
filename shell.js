@@ -736,9 +736,26 @@ function printTabFor(t){
         else if(typeof w[fn]==='function') w[fn]();
       }catch(e){}
     });
-    setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} }, 700);
+    setTimeout(()=>{ try{ __ppBarWin(w); }catch(e){} }, 700);
   }, 900);
 }
+
+/* ── معاينة قبل الطباعة: شريط فيه زرار الطباعة بدل ما يطبع أوتوماتيك ── */
+function __ppBarWin(w){
+  try{
+    if(!w||!w.document||!w.document.body) return;
+    if(w.document.getElementById('ppbar')) return;
+    var d=w.document.createElement('div'); d.id='ppbar';
+    d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#1E3A8A;color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;font:700 14px Cairo,Arial,sans-serif;direction:rtl';
+    var s=w.document.createElement('span'); s.textContent='معاينة قبل الطباعة — راجع التقرير وبعدين اطبع أو احفظ PDF';
+    var b=w.document.createElement('button'); b.textContent='🖨 اطبع / احفظ PDF';
+    b.style.cssText='margin-inline-start:auto;background:#fff;color:#1E3A8A;border:0;border-radius:8px;padding:8px 18px;font:800 14px Cairo,Arial,sans-serif;cursor:pointer';
+    b.onclick=function(){ try{ w.focus(); w.print(); }catch(e){} };
+    d.appendChild(s); d.appendChild(b); w.document.body.appendChild(d);
+    w.document.body.style.paddingTop='46px';
+  }catch(e){}
+}
+
 function printTab(){
   const active=document.querySelector('#tabs button.active');
   const t=active?active.dataset.t:'summary';
@@ -1451,7 +1468,61 @@ function gotoStep(n){
 var RPT_KEY='qlp_rpt_sel_v1';
 var RPT_STYLE_KEY='qlp_rpt_style_v1';
 function rptStyle(){ try{ return localStorage.getItem(RPT_STYLE_KEY)==='classic'?'classic':'color'; }catch(e){ return 'color'; } }
-function setRptStyle(v){ try{ localStorage.setItem(RPT_STYLE_KEY,v==='classic'?'classic':'color'); }catch(e){} rptInit(); }
+function setRptStyle(v){
+  v=(v==='classic')?'classic':'color';
+  try{ localStorage.setItem(RPT_STYLE_KEY,v); }catch(e){}
+  try{ Array.prototype.forEach.call(document.querySelectorAll('input[name="rptStyle"],input[name="rptStylePrev"]'),function(el){ el.checked=(el.value===v); }); }catch(e){}
+  rptInit();
+  var pm=document.getElementById('rptPrevModal');
+  if(pm&&pm.classList.contains('on')){ rptPrevRebuild(); }
+}
+/* أنماط تقارير التبويبات نفسها (التدرج 1..4، البروكتور 4 قوالب) بتتختار من هنا */
+function rptPlatStyle(t,v,silent){
+  if(!silent){ try{ localStorage.setItem('qlp_rpt_plat_'+t,v); }catch(e){} }
+  var f=document.getElementById('f-'+(t==='g'?'gradation':'proctor'));
+  if(!f||!f.contentWindow) return;
+  var w=f.contentWindow;
+  try{
+    if(t==='g' && typeof w.setReportStyle==='function'){ w.setReportStyle(parseInt(v,10)||1); }
+    if(t==='p'){
+      ['1557','698'].forEach(function(k){
+        var sel=w.document.getElementById('reportTemplate'+k);
+        if(sel){ sel.value=v; sel.dispatchEvent(new Event('change',{bubbles:true})); }
+      });
+      if(typeof w.calcAll==='function'){ try{ w.calcAll('1557'); }catch(e){} }
+    }
+  }catch(e){}
+}
+function rptPlatStyleInit(){
+  try{
+    var g=document.getElementById('rptStyleG'), p=document.getElementById('rptStyleP');
+    if(g) g.value=localStorage.getItem('qlp_rpt_plat_g')||'1';
+    if(p) p.value=localStorage.getItem('qlp_rpt_plat_p')||'classic';
+  }catch(e){}
+}
+/* معاينة التقرير قبل الطباعة */
+function rptPrevOpen(doc){
+  var m=document.getElementById('rptPrevModal'); if(!m) return false;
+  var f=document.getElementById('rptPrevFrame'); if(!f) return false;
+  try{ window.__rptDoc=doc; }catch(e){}
+  f.srcdoc=doc; m.classList.add('on');
+  var msg=document.getElementById('rptPrevMsg'); if(msg) msg.textContent='';
+  return true;
+}
+function closeRptPrev(){ var m=document.getElementById('rptPrevModal'); if(m) m.classList.remove('on'); }
+function rptPrevRebuild(){
+  var msg=document.getElementById('rptPrevMsg');
+  if(msg) msg.textContent='بجهّز المعاينة بالنمط الجديد…';
+  try{ _buildCombinedReport(); }catch(e){ if(msg) msg.textContent='حصل خطأ في بناء المعاينة'; }
+}
+function rptPrevPrint(){
+  var doc=''; try{ doc=window.__rptDoc||''; }catch(e){}
+  if(!doc){ flash('مفيش تقرير جاهز'); return; }
+  var w=window.open('','_blank');
+  if(!w){ flash('المتصفح منع النافذة — اسمح بالنوافذ المنبثقة'); return; }
+  w.document.open(); w.document.write(doc); w.document.close();
+  setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} },700);
+}
 function rptStyleInit(){
   var v=rptStyle();
   Array.prototype.forEach.call(document.querySelectorAll('input[name="rptStyle"]'), function(el){ el.checked=(el.value===v); });
@@ -1472,6 +1543,7 @@ function rptInit(){
   }
 }
 if(document.readyState!=='loading') setTimeout(rptInit,0); else document.addEventListener('DOMContentLoaded',rptInit);
+if(document.readyState!=='loading') setTimeout(rptPlatStyleInit,0); else document.addEventListener('DOMContentLoaded',rptPlatStyleInit);
 
 /* ── بناء التقرير المجمّع ── */
 function rptKV(list){
@@ -1879,6 +1951,11 @@ function _prepPlatform(t){
 }
 function openCombinedReport(){
   var s=rptSel();
+  try{
+    var eg=document.getElementById('rptStyleG'), ep=document.getElementById('rptStyleP');
+    if(eg) rptPlatStyle('g', eg.value, true);
+    if(ep) rptPlatStyle('p', ep.value, true);
+  }catch(e){}
   if(s.g) _prepPlatform('gradation');
   if(s.a) _prepPlatform('atterberg');
   if(s.p) _prepPlatform('proctor');
@@ -2081,6 +2158,7 @@ function _buildCombinedReport(){
   var doc=docBase+arr.join('')+FIT_SCRIPT+'</body></html>';
   __REPORTED=true; updateStepper();
   try{ window.__rptDoc=doc; }catch(e){}
+  if(rptPrevOpen(doc)) return;
   var w=window.open('','_blank');
   if(!w){ flash('المتصفح منع النافذة — اسمح بالنوافذ المنبثقة'); return; }
   w.document.open(); w.document.write(doc); w.document.close();

@@ -1035,7 +1035,7 @@ window.onload = function(){
     document.body.style.height = Math.ceil(contentH * scale) + 'px';
     document.body.style.overflow = 'hidden';
   }
-  setTimeout(function(){ window.print(); window.close(); }, 900);
+  setTimeout(function(){ try{ window.opener.__ppBarWin(window); }catch(e){} }, 900);
 };
 <\/script>
 </body></html>`);

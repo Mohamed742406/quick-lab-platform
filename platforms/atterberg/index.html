@@ -1338,6 +1338,31 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
 }
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .modal-actions .btn { padding: 8px 18px; font-size: 13px; }
+
+/* ══════════ أنماط تقرير أتربيرج (تختلف في الترتيب مش في اللون بس) ══════════ */
+.rpt-stylebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:7px 10px;margin:0 0 8px;font:700 12px Cairo,Arial,sans-serif;color:#1E3A8A}
+.rpt-stylebar button{border:1px solid #93a9d6;background:#fff;color:#1E3A8A;border-radius:6px;padding:5px 10px;font:700 12px Cairo,Arial,sans-serif;cursor:pointer}
+.rpt-stylebar button.on{background:#1E3A8A;color:#fff;border-color:#1E3A8A}
+@media print{.rpt-stylebar{display:none!important}}
+
+/* نمط 2 — كلاسيك أبيض وأسود */
+#reportWrapper.rpt-st-2 *{background-color:transparent!important;background-image:none!important;box-shadow:none!important;color:#000!important;border-color:#000!important}
+#reportWrapper.rpt-st-2 .rpt-section-title,#reportWrapper.rpt-st-2 .rpt-table th,#reportWrapper.rpt-st-2 .rpt-pl-table th,#reportWrapper.rpt-st-2 .rpt-chart-title,#reportWrapper.rpt-st-2 .rpt-box-head,#reportWrapper.rpt-st-2 .rpt-th,#reportWrapper.rpt-st-2 .rpt-header{background:#fff!important;color:#000!important;border:1px solid #000!important;font-weight:800}
+#reportWrapper.rpt-st-2 canvas{filter:grayscale(1) contrast(1.05)}
+
+/* نمط 3 — الرسم أول بعرض الصفحة والجداول تحته */
+#reportWrapper.rpt-st-3 .rpt-pl-charts-row{display:flex!important;flex-direction:column!important}
+#reportWrapper.rpt-st-3 .rpt-charts-side{order:1!important;flex:none!important;width:100%!important;gap:4px!important}
+#reportWrapper.rpt-st-3 .rpt-pl-side{order:2!important;flex:none!important;width:100%!important;margin-top:5px!important}
+#reportWrapper.rpt-st-3 .rpt-charts-side .rpt-chart-box{width:100%!important;height:150px!important}
+
+/* نمط 4 — مختصر: الرسمين جنب بعض والجدول تحته بخط أصغر */
+#reportWrapper.rpt-st-4 .rpt-pl-charts-row{display:flex!important;flex-direction:column!important}
+#reportWrapper.rpt-st-4 .rpt-charts-side{order:1!important;flex-direction:row!important;width:100%!important;gap:4px!important}
+#reportWrapper.rpt-st-4 .rpt-charts-side .rpt-chart-box{flex:1 1 0!important;min-width:0!important;width:auto!important;height:150px!important}
+#reportWrapper.rpt-st-4 .rpt-pl-side{order:2!important;width:100%!important;margin-top:4px!important}
+#reportWrapper.rpt-st-4 .rpt-pl-table td{padding:3px 4px!important;font-size:7.5px!important}
+#reportWrapper.rpt-st-4 .rpt-table td{padding:2px 3px!important;font-size:7.5px!important}
 </style>
 <style id="rpt-pl-fill">
 .rpt-pl-side{display:flex!important;flex-direction:column!important}
@@ -2009,6 +2034,13 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
      TAB 5 — FINAL REPORT (ENGLISH ONLY — ALWAYS)
      ============================================================ -->
 <div class="tab-panel" id="tab-report">
+  <div class="rpt-stylebar" id="atbStyleBar">
+    <span>نمط التقرير:</span>
+    <button type="button" data-st="1" onclick="setAtbStyle(1)">🏛️ تفصيلي (الرسم جنب الجدول)</button>
+    <button type="button" data-st="2" onclick="setAtbStyle(2)">🖤 كلاسيك أبيض وأسود</button>
+    <button type="button" data-st="3" onclick="setAtbStyle(3)">📊 الرسم أول بعرض الصفحة</button>
+    <button type="button" data-st="4" onclick="setAtbStyle(4)">📋 مختصر (الرسمين جنب بعض)</button>
+  </div>
   <div class="report-wrapper" id="reportWrapper">
 
     <!-- REPORT HEADER -->
@@ -4053,6 +4085,21 @@ function _restoreChartAfterPrint(snapshot) {
   chart.render();
 }
 
+/* ── أنماط تقرير أتربيرج ── */
+function atbStyle(){ try{ return localStorage.getItem('qlp_atb_style')||'1'; }catch(e){ return '1'; } }
+function setAtbStyle(n){
+  n=String(n||'1'); if(['1','2','3','4'].indexOf(n)<0) n='1';
+  try{ localStorage.setItem('qlp_atb_style',n); }catch(e){}
+  var w=document.getElementById('reportWrapper');
+  if(w){ w.classList.remove('rpt-st-1','rpt-st-2','rpt-st-3','rpt-st-4'); w.classList.add('rpt-st-'+n); }
+  Array.prototype.forEach.call(document.querySelectorAll('#atbStyleBar button'), function(b){ b.classList.toggle('on', b.getAttribute('data-st')===n); });
+  try{
+    [chartFlowReport,chartPlasticityReport].forEach(function(c){ if(c){ c.resize(); c.render(); } });
+  }catch(e){}
+}
+function atbStyleInit(){ setAtbStyle(atbStyle()); }
+if(document.readyState!=='loading') setTimeout(atbStyleInit,0); else document.addEventListener('DOMContentLoaded',atbStyleInit);
+
 /* Lab letterhead (header/footer images from the platform settings) on the test report */
 function qlLhImages(){
   try{ if(window.__LH_IMGS&&(window.__LH_IMGS.h||window.__LH_IMGS.f)) return {h:window.__LH_IMGS.h||null,f:window.__LH_IMGS.f||null}; }catch(e){}
@@ -4095,11 +4142,12 @@ function qlPrintWindow(rootId){
     +'#qlwrap{width:900px;transform-origin:top left}'
     +'.report-wrapper{width:900px!important;max-width:900px!important;margin:0!important;border:none!important;box-shadow:none!important;padding:0!important}'
     +'</style></head><body><div id="qlwrap">'+head+clone.outerHTML+foot+'</div>'
+    +'<div id="pbar" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#1E3A8A;color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;font:700 14px Cairo,Arial,sans-serif;direction:rtl"><span>معاينة قبل الطباعة — راجع التقرير وبعدين اطبع أو احفظ PDF</span><button onclick="window.print()" style="margin-inline-start:auto;background:#fff;color:#1E3A8A;border:0;border-radius:8px;padding:8px 18px;font:800 14px Cairo,Arial,sans-serif;cursor:pointer">🖨 اطبع / احفظ PDF</button></div>'
     +'<scr'+'ipt>window.onload=function(){'
     +'var r=document.getElementById("qlwrap"),pageH=281*3.7795-12,pageW=194*3.7795;'
     +'var h=r.scrollHeight,w0=r.offsetWidth;var k=Math.min(1,pageW/w0,pageH/h);'
     +'if(k<0.999){r.style.transform="scale("+k.toFixed(4)+")";document.body.style.height=Math.ceil(h*k)+"px";document.body.style.width=Math.ceil(w0*k)+"px";document.body.style.overflow="hidden";document.documentElement.style.height=Math.ceil(h*k)+"px";document.documentElement.style.width=Math.ceil(w0*k)+"px";document.documentElement.style.overflow="hidden";}'
-    +'setTimeout(function(){window.print();window.close();},800);};</scr'+'ipt></body></html>');
+    +'document.body.style.paddingTop="46px";};</scr'+'ipt></body></html>');
   w.document.close();
 }
 

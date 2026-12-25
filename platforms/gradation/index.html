@@ -1327,6 +1327,23 @@
 <script src="assets/app-report.js"></script>
 
 <script src="assets/app-header.js"></script>
+<script>
+/* ── معاينة قبل الطباعة: شريط فيه زرار الطباعة بدل ما يطبع أوتوماتيك ── */
+function __ppBarWin(w){
+  try{
+    if(!w||!w.document||!w.document.body) return;
+    if(w.document.getElementById('ppbar')) return;
+    var d=w.document.createElement('div'); d.id='ppbar';
+    d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#1E3A8A;color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;font:700 14px Cairo,Arial,sans-serif;direction:rtl';
+    var s=w.document.createElement('span'); s.textContent='معاينة قبل الطباعة — راجع التقرير وبعدين اطبع أو احفظ PDF';
+    var b=w.document.createElement('button'); b.textContent='🖨 اطبع / احفظ PDF';
+    b.style.cssText='margin-inline-start:auto;background:#fff;color:#1E3A8A;border:0;border-radius:8px;padding:8px 18px;font:800 14px Cairo,Arial,sans-serif;cursor:pointer';
+    b.onclick=function(){ try{ w.focus(); w.print(); }catch(e){} };
+    d.appendChild(s); d.appendChild(b); w.document.body.appendChild(d);
+    w.document.body.style.paddingTop='46px';
+  }catch(e){}
+}
+</script>
 <script src="assets/app-checks.js"></script>
 <script src="assets/app-log.js"></script>
 </body>

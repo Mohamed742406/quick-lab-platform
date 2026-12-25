@@ -115,6 +115,22 @@
       <label><input type="radio" name="rptStyle" value="color" checked onchange="setRptStyle('color')"> ملوّن</label>
       <label><input type="radio" name="rptStyle" value="classic" onchange="setRptStyle('classic')"> كلاسيك (أبيض وأسود)</label>
     </div>
+    <div class="rpt-style">
+      <span>نمط تقرير التدرج:</span>
+      <select id="rptStyleG" onchange="rptPlatStyle('g',this.value)">
+        <option value="1">🏛️ نمط 1</option>
+        <option value="2">🎨 نمط 2</option>
+        <option value="3">📜 نمط 3</option>
+        <option value="4">📋 نمط 4</option>
+      </select>
+      <span>نمط تقرير البروكتور:</span>
+      <select id="rptStyleP" onchange="rptPlatStyle('p',this.value)">
+        <option value="classic">التقرير الاحترافي (الكلاسيكي)</option>
+        <option value="template2">النمط الثاني (مواصفات وفحص حدود)</option>
+        <option value="template3">النمط الثالث (لوحة قيادة عصرية)</option>
+        <option value="template4">النمط الرابع (منحنى مصحح/غير مصحح)</option>
+      </select>
+    </div>
     <button class="btn primary" id="rptBtn" onclick="openCombinedReport()">اطبع التقرير المجمّع / احفظه PDF</button>
     <div class="note ok" id="rptNote">بيطبع المعلَّم بس، وبيانات المشروع والعميل والعينة بتظهر مرة واحدة فوق.</div>
   </div>
@@ -176,6 +192,20 @@
 <iframe id="f-classification" src="platforms/classification/index.html" title="التصنيف"></iframe></section>
 </main>
 
+<div class="modal" id="rptPrevModal" onclick="if(event.target===this)closeRptPrev()">
+  <div class="modalBox rptPrevBox">
+    <div class="mh"><h3>معاينة التقرير المجمّع</h3><button class="btn" onclick="closeRptPrev()">إغلاق</button></div>
+    <div id="rptPrevBar">
+      <span>نمط التقرير:</span>
+      <label><input type="radio" name="rptStylePrev" value="color" checked onchange="setRptStyle('color')"> ملوّن</label>
+      <label><input type="radio" name="rptStylePrev" value="classic" onchange="setRptStyle('classic')"> كلاسيك (أبيض وأسود)</label>
+      <button class="btn primary" onclick="rptPrevPrint()">🖨 اطبع / احفظ PDF</button>
+      <span class="note" id="rptPrevMsg"></span>
+    </div>
+    <iframe id="rptPrevFrame" title="معاينة التقرير"></iframe>
+  </div>
+</div>
+
 <div class="modal" id="lhModal" onclick="if(event.target===this)closeLH()">
   <div class="modalBox">
     <div class="mh"><h3>كليشيه المختبر</h3><button class="btn" onclick="closeLH()">إغلاق</button></div>
@@ -218,6 +248,6 @@
 <script src="assets/qrcode.js"></script>
 <script src="assets/qlver.js"></script>
 <script src="assets/lhdb.js"></script>
-<script src="shell.js?v=75"></script>
+<script src="shell.js?v=76"></script>
 </body>
 </html>
