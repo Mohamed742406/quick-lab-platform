@@ -50,6 +50,14 @@
   <button data-t="classification" onclick="show('classification')">5 · التصنيف</button>
   <button data-t="log" onclick="show('log')">6 · سجل العينات</button>
 </nav>
+<div class="stepper off" id="stepper">
+  <button class="stp" data-s="1" onclick="gotoStep(1)"><b>١</b><span>إدخال</span></button>
+  <i class="stp-line" id="stpLine1"></i>
+  <button class="stp" data-s="2" onclick="gotoStep(2)"><b>٢</b><span>حساب</span></button>
+  <i class="stp-line" id="stpLine2"></i>
+  <button class="stp" data-s="3" onclick="gotoStep(3)"><b>٣</b><span>تقرير</span></button>
+  <span class="stp-now" id="stpNow">١ من ٣</span>
+</div>
 
 <main>
   <section class="pane active hasbar" id="p-summary">
@@ -95,7 +103,18 @@
         <button class="btn" onclick="toggleQR()">تشغيل / إيقاف QR على التقرير</button>
       </div>
     </div>
+    <div class="card rpt-card" id="rptCard">
+    <h2>تقرير مجمّع A4 <span class="sub">التدرج + الأتربيرج + البروكتور في ورقة واحدة</span></h2>
+    <div class="rpt-chks">
+      <label><input type="checkbox" id="rptG" onchange="rptToggle('g',this.checked)"> التدرج D6913</label>
+      <label><input type="checkbox" id="rptA" onchange="rptToggle('a',this.checked)"> الأتربيرج D4318</label>
+      <label><input type="checkbox" id="rptP" onchange="rptToggle('p',this.checked)"> البروكتور D1557/D698</label>
+    </div>
+    <button class="btn primary" id="rptBtn" onclick="openCombinedReport()">اطبع التقرير المجمّع / احفظه PDF</button>
+    <div class="note ok" id="rptNote">بيطبع المعلَّم بس، وبيانات المشروع والعميل والعينة بتظهر مرة واحدة فوق.</div>
+  </div>
   </section>
+
 
   <section class="pane" id="p-log">
     <div class="card" id="logCard">
