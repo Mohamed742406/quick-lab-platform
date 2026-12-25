@@ -412,11 +412,46 @@ const RECALC={
 /* ══════════════════ كليشيه المختبر (هيدر/فوتر للطباعة) ══════════════════ */
 const LH_KEY='qlp_letterhead_v1';
 let LH={h:null,f:null};
-function lhRead(){ try{ const o=JSON.parse(localStorage.getItem(LH_KEY)||'{}'); return {h:o.h||null,f:o.f||null}; }catch(e){ return {h:null,f:null}; } }
+function lhReadLocal(){ try{ const o=JSON.parse(localStorage.getItem(LH_KEY)||'{}'); return {h:o.h||null,f:o.f||null}; }catch(e){ return {h:null,f:null}; } }
+function lhRead(){ if(LH&&(LH.h||LH.f)) return {h:LH.h,f:LH.f}; return lhReadLocal(); }
+function lhWriteLocal(o){ try{ localStorage.setItem(LH_KEY,JSON.stringify({h:o.h||null,f:o.f||null})); return true; }catch(e){ return false; } }
+/* الحفظ: IndexedDB هو الأساس (بيشيل صور كبيرة)، وlocalStorage نسخة صغيرة للتوافق.
+   لو المتصفح مش مدعوم بنرجع لـ localStorage زي الأول. */
 function lhWrite(o){
-  LH=o;
-  try{ localStorage.setItem(LH_KEY,JSON.stringify(o)); return true; }
-  catch(e){ flash('الصور كبيرة على التخزين — جرّب صورة أصغر'); return false; }
+  LH={h:o.h||null,f:o.f||null};
+  renderLH();
+  if(window.LHDB){
+    window.LHDB.put('h',LH.h); window.LHDB.put('f',LH.f);
+    lhWriteLocal(LH);          /* ممكن تفشل لو الصورة كبيرة — مش مشكلة، محفوظة في IndexedDB */
+    window.LHDB.broadcast();
+    return true;
+  }
+  if(!lhWriteLocal(LH)){ flash('الصور كبيرة على التخزين — جرّب صورة أصغر'); return false; }
+  return true;
+}
+/* تحميل الصور المحفوظة عند فتح المنصة */
+function lhInit(){
+  LH=lhReadLocal();
+  if(!window.LHDB){ renderLH(); return; }
+  window.LHDB.init().then(function(){
+    window.LHDB.all().then(function(st){
+      if(st.h||st.f){ LH={h:st.h||null,f:st.f||null}; }
+      else { if(LH.h) window.LHDB.put('h',LH.h); if(LH.f) window.LHDB.put('f',LH.f); }
+      renderLH();
+    });
+    try{ if(window.BroadcastChannel){ const ch=new BroadcastChannel('qlp_lh'); ch.onmessage=function(){ lhReload(); }; } }catch(e){}
+  });
+}
+function lhReload(){
+  if(!window.LHDB) return;
+  window.LHDB.all().then(function(st){ LH={h:st.h||null,f:st.f||null}; renderLH(); });
+}
+function lhClearAll(){
+  if(!confirm('تمسح صور الكليشيه المحفوظة في المتصفح (هيدر وفوتر)؟')) return;
+  LH={h:null,f:null};
+  try{ localStorage.removeItem(LH_KEY); }catch(e){}
+  if(window.LHDB){ window.LHDB.del('h'); window.LHDB.del('f'); window.LHDB.broadcast(); }
+  renderLH(); flash('اتمسحت الصور المحفوظة');
 }
 function openLH(){ renderLH(); $('lhModal').classList.add('on'); }
 function closeLH(){ $('lhModal').classList.remove('on'); }
@@ -464,6 +499,7 @@ function lhClear(which){
   const o=lhRead(); o[which]=null;
   if(lhWrite(o)){ renderLH(); flash('اتشالت الصورة'); }
 }
+if(document.readyState!=='loading') setTimeout(lhInit,0); else document.addEventListener('DOMContentLoaded',lhInit);
 /* الكليشيه: الهيدر في thead والفوتر في tfoot — كده بيتكرروا على كل صفحة
    من غير ما يغطوا أي بيانات (الجدول بيحجز مساحتهم في كل صفحة). */
 /* سكربت واحد لكل التقارير: لو الكليشيه زوّد صفحة، صغّر محتوى التقرير بس (الهيدر والفوتر بحجمهم)

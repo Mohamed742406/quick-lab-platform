@@ -193,7 +193,8 @@
         <button class="btn danger" onclick="lhClear('f')">حذف صورة الفوتر</button>
       </div>
     </div>
-    <div class="note">الصور بتتخزن على الجهاز (زي باقي الإعدادات)، وبتظهر في الطباعة وتصدير PDF بس — الشاشة العادية ماتتأثرش. لو الصورة عريضة أو طويلة بتتظبط على عرض الصفحة مع الحفاظ على النسبة.</div>
+    <div style="margin-top:10px"><button class="btn danger" onclick="lhClearAll()">امسح الصور المحفوظة</button></div>
+    <div class="note">الصور بتتخزن على الجهاز (زي باقي الإعدادات)، وبتظهر في الطباعة وتصدير PDF بس — الشاشة العادية ماتتأثرش. لو الصورة عريضة أو طويلة بتتظبط على عرض الصفحة مع الحفاظ على النسبة. الصور محفوظة في المتصفح (IndexedDB) وبتفضل موجودة بعد إغلاق الصفحة وفتحها تاني، وبتظهر في كل تبويبات المنصة.</div>
   </div>
 </div>
 
@@ -216,6 +217,7 @@
 <script src="fbconfig.js"></script>
 <script src="assets/qrcode.js"></script>
 <script src="assets/qlver.js"></script>
-<script src="shell.js?v=74"></script>
+<script src="assets/lhdb.js"></script>
+<script src="shell.js?v=75"></script>
 </body>
 </html>
