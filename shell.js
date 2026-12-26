@@ -913,28 +913,113 @@ function compressPhoto(file,maxSide,q){
     }catch(e){ res(null); }
   });
 }
-function pickFormPhoto(){
-  const code=($('code').value||'').trim();
-  if(!code){ flash('اكتب كود العينة الأول، وبعدها علّق صورة الفورمة'); return; }
-  if(FORM_TABS.indexOf(curTab())<0){ flash('افتح تبويب الاختبار اللي عايز تحط صورته الأول'); return; }
-  $('formPhotoInput').value='';
-  $('formPhotoInput').click();
+/* حفظ صورة تبويب واحدة — من الكاميرا أو من ملف، نفس المسار */
+async function saveFormPhoto(dataUrl,code,tab,w,h,name){
+  if(!dataUrl){ flash('الصورة مش اتقريت — جرب تاني'); return false; }
+  const key=fKey(code,tab);
+  const ok=await fdbPut(key,{code:code,tab:tab,key:key,data:dataUrl,w:w,h:h,ts:Date.now(),name:name||''});
+  if(!ok){ flash('المتصفح مش قادر يحفظ الصورة — جرّب صورة أصغر أو من متصفح تاني'); return false; }
+  const idx=fIdx(); idx[key]={ts:Date.now(),name:name||'',w:w,h:h,tab:tab}; fIdxSet(idx);
+  renderFormPhoto(); renderLog(); try{ renderPhotoDock(); }catch(e){}
+  flash('اتعلقت صورة فورمة '+(FORM_TABNAME[tab]||'')+' بالعينة '+code);
+  return true;
 }
+function photoReady(){
+  const code=($('code').value||'').trim();
+  if(!code){ flash('اكتب كود العينة الأول، وبعدها علّق صورة الفورمة'); return null; }
+  const tab=curTab();
+  if(FORM_TABS.indexOf(tab)<0){ flash('افتح تبويب الاختبار اللي عايز تحط صورته الأول'); return null; }
+  return {code:code,tab:tab};
+}
+/* اختيارين واضحين: تصوير بالكاميرا، أو صورة محفوظة على الجهاز */
+function photoSourceSheet(){
+  const r=photoReady(); if(!r) return;
+  let m=$('qlPhotoSrc'); if(m) m.remove();
+  m=document.createElement('div'); m.id='qlPhotoSrc';
+  m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99997;display:flex;align-items:center;justify-content:center;padding:14px';
+  m.onclick=function(ev){ if(ev.target===m) m.remove(); };
+  m.innerHTML='<div style="background:#fff;border-radius:14px;padding:14px;width:100%;max-width:430px;box-shadow:0 20px 50px rgba(2,6,23,.4)">'+
+    '<div style="font-size:13px;font-weight:700;color:#1E3A8A;margin-bottom:4px">صورة فورمة '+esc(FORM_TABNAME[r.tab]||'')+' — العينة '+esc(r.code)+'</div>'+
+    '<div style="font-size:11.5px;color:#6b7f99;margin-bottom:12px">صوّر الورقة بالكاميرا، أو اختار صورة محفوظة على الجهاز.</div>'+
+    '<button type="button" onclick="document.getElementById(\'qlPhotoSrc\').remove();pickPhotoCamera()" style="width:100%;background:#1E3A8A;color:#fff;border:none;border-radius:10px;padding:12px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;margin-bottom:8px">📷 تصوير بالكاميرا</button>'+
+    '<button type="button" onclick="document.getElementById(\'qlPhotoSrc\').remove();pickPhotoFile()" style="width:100%;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:10px;padding:12px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer">🖼️ صورة من الجهاز</button>'+
+    '</div>';
+  document.body.appendChild(m);
+}
+/* من الجهاز: متصفح يفتح ملفات الصور (كاميرا الموبايل بتبان هنا كمان) */
+function pickPhotoFile(){
+  const r=photoReady(); if(!r) return;
+  const inp=$('formPhotoFile')||$('formPhotoCam');
+  if(!inp) return;
+  inp.value=''; inp.click();
+}
+/* الكاميرا: على الموبايل تطبيق الكاميرا على طول، وعلى الكمبيوتر كاميرا حقيقية
+   ولو مش موجودة أو مرفوضة بنروح لاختيار ملف */
+let __camStream=null;
+function stopCam(){
+  try{ if(__camStream) __camStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+  __camStream=null;
+  const m=$('qlCamModal'); if(m) m.remove();
+}
+function pickPhotoCamera(){
+  const r=photoReady(); if(!r) return;
+  const mobile=window.matchMedia('(max-width:980px)').matches;
+  if(mobile || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    const inp=$('formPhotoCam')||$('formPhotoFile');
+    if(inp){ inp.value=''; inp.click(); }
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}})
+    .then(stream=>{ openCamModal(stream,r.code,r.tab); })
+    .catch(()=>{
+      flash('الكاميرا مش متاحة على الجهاز ده — هيفتح اختيار صورة من الجهاز');
+      const inp=$('formPhotoFile'); if(inp){ inp.value=''; inp.click(); }
+    });
+}
+function openCamModal(stream,code,tab){
+  stopCam(); __camStream=stream;
+  const m=document.createElement('div'); m.id='qlCamModal';
+  m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px';
+  m.innerHTML='<div style="background:#fff;border-radius:14px;padding:12px;width:100%;max-width:760px;box-shadow:0 20px 50px rgba(2,6,23,.45)">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">'+
+      '<b style="font-size:13px;color:#1E3A8A">📷 تصوير فورمة '+esc(FORM_TABNAME[tab]||'')+' — العينة '+esc(code)+'</b>'+
+      '<button type="button" onclick="stopCam()" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">إلغاء</button>'+
+    '</div>'+
+    '<video id="qlCamVideo" autoplay playsinline muted style="width:100%;max-height:62vh;border-radius:10px;background:#0f172a;display:block;object-fit:contain"></video>'+
+    '<div style="display:flex;gap:8px;margin-top:10px">'+
+      '<button type="button" onclick="shootCam()" style="flex:2;background:#1E3A8A;color:#fff;border:none;border-radius:10px;padding:11px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer">التقاط الصورة</button>'+
+      '<button type="button" onclick="stopCam();pickPhotoFile()" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:10px;padding:11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">من الجهاز</button>'+
+    '</div>'+
+    '<div style="font-size:11px;color:#6b7f99;margin-top:6px">خلي الورقة كاملة في الكادر والإضاءة عليها — الصورة بتتحفظ مع تبويب '+esc(FORM_TABNAME[tab]||'')+'.</div>'+
+    '</div>';
+  document.body.appendChild(m);
+  const v=m.querySelector('#qlCamVideo');
+  try{ v.srcObject=stream; const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+}
+async function shootCam(){
+  const v=$('qlCamVideo'); if(!v) return;
+  const r=photoReady(); if(!r){ stopCam(); return; }
+  const w=v.videoWidth||1280, h=v.videoHeight||960;
+  const sc=Math.min(1,1700/Math.max(w,h));
+  const c=document.createElement('canvas');
+  c.width=Math.round(w*sc); c.height=Math.round(h*sc);
+  try{ c.getContext('2d').drawImage(v,0,0,c.width,c.height); }catch(e){ flash('التصوير فشل — جرب تاني'); return; }
+  const data=c.toDataURL('image/jpeg',0.72);
+  stopCam();
+  await saveFormPhoto(data,r.code,r.tab,c.width,c.height,'camera.jpg');
+}
+function pickFormPhoto(){ pickPhotoCamera(); }
 async function onFormPhotoPick(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
   const code=($('code').value||'').trim();
   if(!code){ flash('اكتب كود العينة الأول'); return; }
   const tab=curTab();
   if(FORM_TABS.indexOf(tab)<0){ flash('افتح تبويب الاختبار اللي عايز تحط صورته الأول'); return; }
-  const key=fKey(code,tab);
   flash('بضغط الصورة…');
   const c=await compressPhoto(f,1700,0.72);
   if(!c||!c.data){ flash('الصورة مش اتقريت — جرب صورة تانية'); return; }
-  const ok=await fdbPut(key,{code:code,tab:tab,key:key,data:c.data,w:c.w,h:c.h,ts:Date.now(),name:f.name||''});
-  if(!ok){ flash('المتصفح مش قادر يحفظ الصورة — جرّب صورة أصغر أو من متصفح تاني'); return; }
-  const idx=fIdx(); idx[key]={ts:Date.now(),name:f.name||'',w:c.w,h:c.h,tab:tab}; fIdxSet(idx);
-  renderFormPhoto(); renderLog(); try{ renderPhotoDock(); }catch(e){}
-  flash('اتعلقت صورة فورمة '+(FORM_TABNAME[tab]||'')+' بالعينة '+code);
+  await saveFormPhoto(c.data,code,tab,c.w,c.h,f.name||'');
+  inp.value='';
 }
 function renderFormPhoto(){
   const st=$('formPhotoState'), v=$('formPhotoView'), d=$('formPhotoDel');
@@ -1124,7 +1209,7 @@ async function renderPhotoDock(){
       }
       fab.style.display='block';
       fab.textContent=src?('📷 '+tabName):('📷 صوّر فورمة '+tabName);
-      fab.onclick=function(){ if(!src){ pickFormPhoto(); return; } togglePhotoSheet(); };
+      fab.onclick=function(){ if(!src){ photoSourceSheet(); return; } togglePhotoSheet(); };
       /* طبقة ثابتة فوق الشاشة تفضل ظاهرة وهو بيدخل الأرقام */
       let sheet=$('photoSheet');
       if(!sheet){
@@ -1137,6 +1222,7 @@ async function renderPhotoDock(){
       sheet.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #e6eef8">'+
         '<b style="font-size:12.5px;color:#1E3A8A">📷 '+esc(tabName)+' — '+esc(code)+(legacy?' (قديمة)':'')+'</b>'+
         '<div style="display:flex;gap:8px">'+
+        '<button onclick="photoSourceSheet()" style="background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تغيير</button>'+
         '<button onclick="window.__photoSheetH=(window.__photoSheetH===\'64vh\'?\'40vh\':\'64vh\');renderPhotoDock()" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تكبير/تصغير</button>'+
         '<button onclick="window.__photoSheetOpen=false;renderPhotoDock()" style="background:#fff;color:#b42318;border:1px solid #f3c2c2;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">إغلاق</button>'+
         '</div></div>'+
@@ -1159,7 +1245,8 @@ async function renderPhotoDock(){
       dock.style.cssText=base+';width:230px;padding:10px';
       dock.innerHTML='<div style="font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:6px">📷 صورة فورمة '+esc(tabName)+'</div>'+
         '<div style="font-size:11px;color:#6b7f99;margin-bottom:8px">مفيش صورة لاختبار '+esc(tabName)+(code?(' — العينة '+esc(code)):'')+'</div>'+
-        '<button onclick="pickFormPhoto()" style="background:#1E3A8A;color:#fff;border:none;border-radius:8px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%">صوّر / ارفع صورة '+esc(tabName)+'</button>';
+        '<button onclick="pickPhotoCamera()" style="background:#1E3A8A;color:#fff;border:none;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%;margin-bottom:6px">📷 تصوير بالكاميرا</button>'+
+        '<button onclick="pickPhotoFile()" style="background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%">🖼️ صورة من الجهاز</button>';
       return;
     }
     if(st==='min'){
@@ -1179,7 +1266,8 @@ async function renderPhotoDock(){
       '</div>'+
       '<div style="padding:6px 8px;border-top:1px solid #e6eef8;display:flex;gap:8px">'+
       '<button onclick="viewFormPhoto()" style="flex:1;background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تكبير</button>'+
-      '<button onclick="pickFormPhoto()" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تغيير</button>'+
+      '<button onclick="pickPhotoCamera()" title="تصوير بالكاميرا" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">📷 كاميرا</button>'+
+      '<button onclick="pickPhotoFile()" title="صورة من الجهاز" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">🖼️ من الجهاز</button>'+
       '</div>';
     const img=dock.querySelector('img');
     if(img) img.onclick=function(){ photoModal('الفورمة الورقية — '+tabName+' — العينة '+code,'<img src="'+src+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">'); };
