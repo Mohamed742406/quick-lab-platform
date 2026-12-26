@@ -216,3 +216,7 @@ body.bar-collapsed header.bar{padding:5px 8px}
 #rptPrevBar input{width:15px;height:15px;accent-color:#3a5a8c}
 #rptPrevBar .note{font-weight:600;color:#6b7280;font-size:12px}
 #rptPrevFrame{flex:1 1 auto;width:100%;height:72vh;border:1px solid #e5e7eb;border-radius:8px;background:#fff}
+
+/* لوحة صورة الفورمة جنب الخانات: بتحجز مساحة على الشمال بدل ما تغطي المحتوى */
+body.photo-dock section.pane.active{padding-left:356px}
+@media (max-width:980px){ body.photo-dock section.pane.active{padding-left:0} }

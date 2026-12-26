@@ -454,6 +454,7 @@ function show(t){
   });
   const pane=$('p-'+t); if(pane) pane.classList.add('active');
   if(t==='log'){ renderLog(); try{ logStatusUI(); }catch(e){} }
+  try{ renderPhotoDock(); }catch(e){}
   if(t!=='summary' && t!=='log') setTimeout(refreshResults,150);
 }
 /* ── الطباعة ──
@@ -907,7 +908,7 @@ async function onFormPhotoPick(inp){
   const ok=await fdbPut(code,{code:code,data:c.data,w:c.w,h:c.h,ts:Date.now(),name:f.name||''});
   if(!ok){ flash('المتصفح مش قادر يحفظ الصورة — جرّب صورة أصغر أو من متصفح تاني'); return; }
   const idx=fIdx(); idx[code]={ts:Date.now(),name:f.name||'',w:c.w,h:c.h}; fIdxSet(idx);
-  renderFormPhoto(); renderLog();
+  renderFormPhoto(); renderLog(); try{ renderPhotoDock(); }catch(e){}
   flash('اتعلقت صورة الفورمة بالعينة '+code);
 }
 function renderFormPhoto(){
@@ -953,7 +954,7 @@ async function delFormPhoto(code){
   if(!confirm('حذف صورة الفورمة للعينة '+c+'؟')) return;
   await fdbDel(c);
   const idx=fIdx(); delete idx[c]; fIdxSet(idx);
-  renderFormPhoto(); renderLog();
+  renderFormPhoto(); renderLog(); try{ renderPhotoDock(); }catch(e){}
   flash('اتحذفت صورة العينة '+c);
 }
 
@@ -1044,6 +1045,104 @@ function injectFastEntry(t,doc){
     el.addEventListener('blur',function(){ qlValidate(el); });
   });
   return els.length;
+}
+
+
+/* ══════════════════ صورة الفورمة جنب خانات الإدخال ══════════════════
+   كمبيوتر: لوحة ثابتة على جنب التبويب فيها الصورة (تكبر بالضغط عليها).
+   موبايل: زرار عائم يفتح الصورة فوق الشاشة. ولو مفيش صورة: زرار «صوّر / ارفع». */
+const PHOTO_DOCK_KEY='ql_photo_dock';
+function photoDockState(){ try{ return localStorage.getItem(PHOTO_DOCK_KEY)||'open'; }catch(e){ return 'open'; } }
+function setPhotoDockState(v){ try{ localStorage.setItem(PHOTO_DOCK_KEY,v); }catch(e){} }
+function togglePhotoSheet(){
+  window.__photoSheetOpen=!(window.__photoSheetOpen===true);
+  try{ renderPhotoDock(); }catch(e){}
+  try{ if(window.__photoSheetOpen){ const s=$('photoSheet'); if(s) s.scrollIntoView({block:'end'}); } }catch(e){}
+}
+function hidePhotoDock(){ const d=$('photoDock'), f=$('photoFab'), sh=$('photoSheet'); if(d) d.style.display='none'; if(f) f.style.display='none'; if(sh) sh.style.display='none'; try{ document.body.classList.remove('photo-dock'); }catch(e){} }
+async function renderPhotoDock(){
+  try{
+    const tabEl=document.querySelector('#tabs button.active');
+    const tab=tabEl?(tabEl.dataset.t||''):'';
+    const isTest=['gradation','atterberg','proctor','d854','c127'].indexOf(tab)>=0;
+    if(!isTest){ hidePhotoDock(); return; }
+    const code=($('code').value||'').trim();
+    const idx=fIdx();
+    const has=!!(code && idx[code]);
+    let rec=null;
+    if(has){ try{ rec=await fdbGet(code); }catch(e){} }
+    const src=(rec&&rec.data)?rec.data:'';
+    const mobile=window.matchMedia('(max-width:980px)').matches;
+    let dock=$('photoDock'), fab=$('photoFab');
+    if(mobile){
+      try{ document.body.classList.remove('photo-dock'); }catch(e){}
+      if(dock) dock.style.display='none';
+      if(!fab){
+        fab=document.createElement('button'); fab.id='photoFab'; fab.type='button';
+        fab.style.cssText='position:fixed;bottom:16px;right:16px;z-index:950;background:#1E3A8A;color:#fff;border:none;border-radius:999px;padding:12px 18px;font:inherit;font-size:13px;font-weight:700;box-shadow:0 8px 20px rgba(15,23,42,.3);cursor:pointer';
+        document.body.appendChild(fab);
+      }
+      fab.style.display='block';
+      fab.textContent=src?'📷 الفورمة':'📷 صوّر / ارفع الفورمة';
+      fab.onclick=function(){ if(!src){ pickFormPhoto(); return; } togglePhotoSheet(); };
+      /* طبقة ثابتة فوق الشاشة تفضل ظاهرة وهو بيدخل الأرقام */
+      let sheet=$('photoSheet');
+      if(!sheet){
+        sheet=document.createElement('div'); sheet.id='photoSheet';
+        document.body.appendChild(sheet);
+      }
+      if(!src){ sheet.style.display='none'; return; }
+      const open=window.__photoSheetOpen===true;
+      sheet.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:940;background:#fff;border-top:2px solid #c9d6ea;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(15,23,42,.18);display:'+(open?'flex':'none')+';flex-direction:column;height:'+(window.__photoSheetH||'40vh');
+      sheet.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #e6eef8">'+
+        '<b style="font-size:12.5px;color:#1E3A8A">📷 الفورمة — '+esc(code)+'</b>'+
+        '<div style="display:flex;gap:8px">'+
+        '<button onclick="window.__photoSheetH=(window.__photoSheetH===\'64vh\'?\'40vh\':\'64vh\');renderPhotoDock()" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تكبير/تصغير</button>'+
+        '<button onclick="window.__photoSheetOpen=false;renderPhotoDock()" style="background:#fff;color:#b42318;border:1px solid #f3c2c2;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">إغلاق</button>'+
+        '</div></div>'+
+        '<div style="overflow:auto;padding:6px;-webkit-overflow-scrolling:touch">'+
+        '<img src="'+src+'" style="width:100%;border-radius:8px;display:block" onclick="photoModal(\'الفورمة الورقية — العينة '+code+'\',\'<img src=\"'+src+'\" style=\"max-width:92vw;max-height:82vh;border-radius:8px;display:block\">\')">'+
+        '</div>';
+      return;
+    }
+    if(fab) fab.style.display='none';
+    if(!dock){
+      dock=document.createElement('div'); dock.id='photoDock';
+      document.body.appendChild(dock);
+    }
+    dock.style.display='block';
+    const st=photoDockState();
+    const base='position:fixed;left:10px;bottom:12px;z-index:900;background:#fff;border:1px solid #c9d6ea;box-shadow:0 8px 24px rgba(15,23,42,.14);border-radius:12px;overflow:hidden';
+    if(!src){
+      try{ document.body.classList.remove('photo-dock'); }catch(e){}
+      dock.style.cssText=base+';width:230px;padding:10px';
+      dock.innerHTML='<div style="font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:6px">📷 صورة الفورمة</div>'+
+        '<div style="font-size:11px;color:#6b7f99;margin-bottom:8px">مفيش صورة معلّقة بالعينة'+(code?(' '+esc(code)):'')+'</div>'+
+        '<button onclick="pickFormPhoto()" style="background:#1E3A8A;color:#fff;border:none;border-radius:8px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%">صوّر / ارفع الفورمة</button>';
+      return;
+    }
+    if(st==='min'){
+      try{ document.body.classList.remove('photo-dock'); }catch(e){}
+      dock.style.cssText=base+';width:auto;padding:6px 8px';
+      dock.innerHTML='<button onclick="setPhotoDockState(\'open\');renderPhotoDock()" title="عرض صورة الفورمة" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">📷 الفورمة</button>';
+      return;
+    }
+    try{ document.body.classList.add('photo-dock'); }catch(e){}
+    dock.style.cssText=base+';width:336px;max-height:calc(100vh - 140px);display:flex;flex-direction:column';
+    dock.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#eef3fb;border-bottom:1px solid #c9d6ea">'+
+      '<b style="font-size:12px;color:#1E3A8A">📷 الفورمة — '+esc(code)+'</b>'+
+      '<button onclick="setPhotoDockState(\'min\');renderPhotoDock()" title="تصغير" style="background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:6px;padding:3px 8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer">تصغير</button>'+
+      '</div>'+
+      '<div style="overflow:auto;padding:6px">'+
+      '<img src="'+src+'" style="width:100%;border-radius:8px;cursor:zoom-in;display:block" title="اضغط للتكبير">'+
+      '</div>'+
+      '<div style="padding:6px 8px;border-top:1px solid #e6eef8;display:flex;gap:8px">'+
+      '<button onclick="viewFormPhoto()" style="flex:1;background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تكبير</button>'+
+      '<button onclick="pickFormPhoto()" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تغيير</button>'+
+      '</div>';
+    const img=dock.querySelector('img');
+    if(img) img.onclick=function(){ photoModal('الفورمة الورقية — العينة '+code,'<img src="'+src+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">'); };
+  }catch(e){}
 }
 
 /* ══════════════════ سجل العينات ══════════════════ */
@@ -1753,6 +1852,7 @@ function wireInnerSave(t,doc){
   toggleBar(isMobile ? (barPref==='0'?false:true) : (barPref==='1'));
   updateMini();
   try{ renderFormPhoto(); }catch(e){}
+  window.addEventListener('resize',function(){ try{ renderPhotoDock(); }catch(e){} });
   try{ logBoot(); }catch(e){ renderLog(); }
   try{ qlStatus(); }catch(e){}
   const h=(location.hash||'').replace('#','');
