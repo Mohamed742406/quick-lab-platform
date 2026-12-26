@@ -454,6 +454,7 @@ function show(t){
   });
   const pane=$('p-'+t); if(pane) pane.classList.add('active');
   if(t==='log'){ renderLog(); try{ logStatusUI(); }catch(e){} }
+  try{ renderFormPhoto(); }catch(e){}
   try{ renderPhotoDock(); }catch(e){}
   if(t!=='summary' && t!=='log') setTimeout(refreshResults,150);
 }
@@ -837,6 +838,26 @@ const FORM_IDX='qlp_forms_idx_v1';
 const FORM_DB='qlp_forms_db', FORM_STORE='forms';
 function fIdx(){ try{ return JSON.parse(localStorage.getItem(FORM_IDX)||'{}'); }catch(e){ return {}; } }
 function fIdxSet(o){ try{ localStorage.setItem(FORM_IDX,JSON.stringify(o)); }catch(e){} }
+/* كل تبويب (اختبار) ليه صورته لوحده: المفتاح = كود العينة + اسم التبويب */
+const FORM_TABS=['gradation','atterberg','proctor','d854','c127'];
+const FORM_TABNAME={gradation:'التدرج',atterberg:'أتربيرج',proctor:'البروكتور',d854:'الكثافة النوعية',c127:'الركام الخشن'};
+function curTab(){ const b=document.querySelector('#tabs button.active'); return b?(b.dataset.t||''):''; }
+function fKey(code,tab){ return String(code||'').trim()+'|'+String(tab||''); }
+function fHas(code,tab){ const k=fKey(code,tab); return !!fIdx()[k]; }
+function fTabsOf(code){
+  const idx=fIdx(), c=String(code||'').trim();
+  return FORM_TABS.filter(t=>idx[fKey(c,t)]);
+}
+/* صورة العينة القديمة (قبل ما نعمل صورة لكل تبويب) مفتاحها الكود لوحده —
+   بنقراها كاحتياطي من غير ما نمسحها ولا ننقلها */
+function fLegacy(code){ const c=String(code||'').trim(); return !!(c&&fIdx()[c]); }
+async function fPhotoOf(code,tab){
+  const c=String(code||'').trim(); if(!c) return null;
+  if(tab==='*') return fIdx()[c]?{rec:await fdbGet(c),key:c,legacy:true}:null;
+  if(tab && fHas(c,tab)) return {rec:await fdbGet(fKey(c,tab)),key:fKey(c,tab),legacy:false};
+  if(fLegacy(c)) return {rec:await fdbGet(c),key:c,legacy:true};
+  return null;
+}
 function fdbOpen(){
   return new Promise(res=>{
     try{
@@ -895,6 +916,7 @@ function compressPhoto(file,maxSide,q){
 function pickFormPhoto(){
   const code=($('code').value||'').trim();
   if(!code){ flash('اكتب كود العينة الأول، وبعدها علّق صورة الفورمة'); return; }
+  if(FORM_TABS.indexOf(curTab())<0){ flash('افتح تبويب الاختبار اللي عايز تحط صورته الأول'); return; }
   $('formPhotoInput').value='';
   $('formPhotoInput').click();
 }
@@ -902,27 +924,36 @@ async function onFormPhotoPick(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
   const code=($('code').value||'').trim();
   if(!code){ flash('اكتب كود العينة الأول'); return; }
+  const tab=curTab();
+  if(FORM_TABS.indexOf(tab)<0){ flash('افتح تبويب الاختبار اللي عايز تحط صورته الأول'); return; }
+  const key=fKey(code,tab);
   flash('بضغط الصورة…');
   const c=await compressPhoto(f,1700,0.72);
   if(!c||!c.data){ flash('الصورة مش اتقريت — جرب صورة تانية'); return; }
-  const ok=await fdbPut(code,{code:code,data:c.data,w:c.w,h:c.h,ts:Date.now(),name:f.name||''});
+  const ok=await fdbPut(key,{code:code,tab:tab,key:key,data:c.data,w:c.w,h:c.h,ts:Date.now(),name:f.name||''});
   if(!ok){ flash('المتصفح مش قادر يحفظ الصورة — جرّب صورة أصغر أو من متصفح تاني'); return; }
-  const idx=fIdx(); idx[code]={ts:Date.now(),name:f.name||'',w:c.w,h:c.h}; fIdxSet(idx);
+  const idx=fIdx(); idx[key]={ts:Date.now(),name:f.name||'',w:c.w,h:c.h,tab:tab}; fIdxSet(idx);
   renderFormPhoto(); renderLog(); try{ renderPhotoDock(); }catch(e){}
-  flash('اتعلقت صورة الفورمة بالعينة '+code);
+  flash('اتعلقت صورة فورمة '+(FORM_TABNAME[tab]||'')+' بالعينة '+code);
 }
 function renderFormPhoto(){
   const st=$('formPhotoState'), v=$('formPhotoView'), d=$('formPhotoDel');
   if(!st) return;
   const code=($('code').value||'').trim();
+  const tab=curTab(), tn=FORM_TABNAME[tab]||'';
   const idx=fIdx();
-  if(code && idx[code]){
-    const t=new Date(idx[code].ts||Date.now());
+  const k=code?fKey(code,tab):'';
+  const hasTab=!!(code&&tn&&idx[k]);
+  const hasLeg=!!(code&&!hasTab&&idx[code]);
+  if(hasTab||hasLeg){
+    const e=idx[hasTab?k:code]||{};
+    const t=new Date(e.ts||Date.now());
     const p=x=>String(x).padStart(2,'0');
-    st.innerHTML='<b style="color:#166b45">✔ فيه صورة للعينة '+esc(code)+'</b> — اتعلقت '+p(t.getDate())+'/'+p(t.getMonth()+1)+'/'+t.getFullYear();
+    st.innerHTML='<b style="color:#166b45">✔ فيه صورة لاختبار '+esc(tn||'—')+' — العينة '+esc(code)+'</b> — اتعلقت '+p(t.getDate())+'/'+p(t.getMonth()+1)+'/'+t.getFullYear()
+      +(hasLeg?' <span style="color:#b45309">(صورة قديمة مش مربوطة بتبويب)</span>':'');
     if(v) v.style.display='inline'; if(d) d.style.display='inline';
   }else{
-    st.textContent=code?'مفيش صورة للعينة '+code:'مفيش صورة للعينة دي';
+    st.textContent=code?('مفيش صورة لاختبار '+(tn||'—')+' — العينة '+code):'مفيش صورة للعينة دي';
     if(v) v.style.display='none'; if(d) d.style.display='none';
   }
 }
@@ -941,21 +972,31 @@ function photoModal(title,html){
     '</div>'+html+'</div>';
   return m;
 }
-async function viewFormPhoto(code){
+async function viewFormPhoto(code,tab){
   const c=code||($('code').value||'').trim();
   if(!c){ flash('مفيش كود عينة'); return; }
-  const rec=await fdbGet(c);
-  if(!rec||!rec.data){ flash('مفيش صورة محفوظة للعينة '+c); return; }
-  photoModal('صورة الفورمة الورقية — العينة '+c,'<img src="'+rec.data+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">');
+  const t=(tab===undefined)?curTab():tab;
+  const ph=await fPhotoOf(c,t);
+  if(!ph||!ph.rec||!ph.rec.data){
+    flash('مفيش صورة محفوظة'+(t&&t!=='*'?(' لاختبار '+(FORM_TABNAME[t]||'')):'')+' — العينة '+c);
+    return;
+  }
+  const tn=ph.legacy?'':(FORM_TABNAME[t]||'');
+  photoModal('صورة الفورمة الورقية'+(tn?(' — '+tn):'')+' — العينة '+c+(ph.legacy?' (صورة قديمة)':''),
+    '<img src="'+ph.rec.data+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">');
 }
-async function delFormPhoto(code){
+async function delFormPhoto(code,tab){
   const c=code||($('code').value||'').trim();
   if(!c) return;
-  if(!confirm('حذف صورة الفورمة للعينة '+c+'؟')) return;
-  await fdbDel(c);
-  const idx=fIdx(); delete idx[c]; fIdxSet(idx);
+  const t=(tab===undefined)?curTab():tab;
+  const ph=await fPhotoOf(c,t);
+  if(!ph){ flash('مفيش صورة محفوظة'+(t&&t!=='*'?(' لاختبار '+(FORM_TABNAME[t]||'')):'')+' — العينة '+c); return; }
+  const what=ph.legacy?('الصورة القديمة للعينة '+c):('صورة '+(FORM_TABNAME[t]||'')+' للعينة '+c);
+  if(!confirm('حذف '+what+'؟')) return;
+  await fdbDel(ph.key);
+  const idx=fIdx(); delete idx[ph.key]; fIdxSet(idx);
   renderFormPhoto(); renderLog(); try{ renderPhotoDock(); }catch(e){}
-  flash('اتحذفت صورة العينة '+c);
+  flash('اتحذفت '+what);
 }
 
 
@@ -1067,11 +1108,10 @@ async function renderPhotoDock(){
     const isTest=['gradation','atterberg','proctor','d854','c127'].indexOf(tab)>=0;
     if(!isTest){ hidePhotoDock(); return; }
     const code=($('code').value||'').trim();
-    const idx=fIdx();
-    const has=!!(code && idx[code]);
-    let rec=null;
-    if(has){ try{ rec=await fdbGet(code); }catch(e){} }
-    const src=(rec&&rec.data)?rec.data:'';
+    const tabName=FORM_TABNAME[tab]||'';
+    const ph=await fPhotoOf(code,tab);
+    const src=(ph&&ph.rec&&ph.rec.data)?ph.rec.data:'';
+    const legacy=!!(ph&&ph.legacy);
     const mobile=window.matchMedia('(max-width:980px)').matches;
     let dock=$('photoDock'), fab=$('photoFab');
     if(mobile){
@@ -1083,7 +1123,7 @@ async function renderPhotoDock(){
         document.body.appendChild(fab);
       }
       fab.style.display='block';
-      fab.textContent=src?'📷 الفورمة':'📷 صوّر / ارفع الفورمة';
+      fab.textContent=src?('📷 '+tabName):('📷 صوّر فورمة '+tabName);
       fab.onclick=function(){ if(!src){ pickFormPhoto(); return; } togglePhotoSheet(); };
       /* طبقة ثابتة فوق الشاشة تفضل ظاهرة وهو بيدخل الأرقام */
       let sheet=$('photoSheet');
@@ -1095,17 +1135,18 @@ async function renderPhotoDock(){
       const open=window.__photoSheetOpen===true;
       sheet.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:940;background:#fff;border-top:2px solid #c9d6ea;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(15,23,42,.18);display:'+(open?'flex':'none')+';flex-direction:column;height:'+(window.__photoSheetH||'40vh');
       sheet.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #e6eef8">'+
-        '<b style="font-size:12.5px;color:#1E3A8A">📷 الفورمة — '+esc(code)+'</b>'+
+        '<b style="font-size:12.5px;color:#1E3A8A">📷 '+esc(tabName)+' — '+esc(code)+(legacy?' (قديمة)':'')+'</b>'+
         '<div style="display:flex;gap:8px">'+
         '<button onclick="window.__photoSheetH=(window.__photoSheetH===\'64vh\'?\'40vh\':\'64vh\');renderPhotoDock()" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تكبير/تصغير</button>'+
         '<button onclick="window.__photoSheetOpen=false;renderPhotoDock()" style="background:#fff;color:#b42318;border:1px solid #f3c2c2;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">إغلاق</button>'+
         '</div></div>'+
         '<div style="overflow:auto;padding:6px;-webkit-overflow-scrolling:touch">'+
-        '<img src="'+src+'" style="width:100%;border-radius:8px;display:block" onclick="photoModal(\'الفورمة الورقية — العينة '+code+'\',\'<img src=\"'+src+'\" style=\"max-width:92vw;max-height:82vh;border-radius:8px;display:block\">\')">'+
+        '<img src="'+src+'" style="width:100%;border-radius:8px;display:block" onclick="photoModal(\'الفورمة الورقية — '+esc(tabName)+' — العينة '+code+'\',\'<img src=\"'+src+'\" style=\"max-width:92vw;max-height:82vh;border-radius:8px;display:block\">\')">'+
         '</div>';
       return;
     }
     if(fab) fab.style.display='none';
+    const sh0=$('photoSheet'); if(sh0) sh0.style.display='none';   /* شاشة الموبايل تختفي لو الشاشة كبرت */
     if(!dock){
       dock=document.createElement('div'); dock.id='photoDock';
       document.body.appendChild(dock);
@@ -1116,21 +1157,21 @@ async function renderPhotoDock(){
     if(!src){
       try{ document.body.classList.remove('photo-dock'); }catch(e){}
       dock.style.cssText=base+';width:230px;padding:10px';
-      dock.innerHTML='<div style="font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:6px">📷 صورة الفورمة</div>'+
-        '<div style="font-size:11px;color:#6b7f99;margin-bottom:8px">مفيش صورة معلّقة بالعينة'+(code?(' '+esc(code)):'')+'</div>'+
-        '<button onclick="pickFormPhoto()" style="background:#1E3A8A;color:#fff;border:none;border-radius:8px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%">صوّر / ارفع الفورمة</button>';
+      dock.innerHTML='<div style="font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:6px">📷 صورة فورمة '+esc(tabName)+'</div>'+
+        '<div style="font-size:11px;color:#6b7f99;margin-bottom:8px">مفيش صورة لاختبار '+esc(tabName)+(code?(' — العينة '+esc(code)):'')+'</div>'+
+        '<button onclick="pickFormPhoto()" style="background:#1E3A8A;color:#fff;border:none;border-radius:8px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%">صوّر / ارفع صورة '+esc(tabName)+'</button>';
       return;
     }
     if(st==='min'){
       try{ document.body.classList.remove('photo-dock'); }catch(e){}
       dock.style.cssText=base+';width:auto;padding:6px 8px';
-      dock.innerHTML='<button onclick="setPhotoDockState(\'open\');renderPhotoDock()" title="عرض صورة الفورمة" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">📷 الفورمة</button>';
+      dock.innerHTML='<button onclick="setPhotoDockState(\'open\');renderPhotoDock()" title="عرض صورة الفورمة" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">📷 '+esc(tabName)+'</button>';
       return;
     }
     try{ document.body.classList.add('photo-dock'); }catch(e){}
     dock.style.cssText=base+';width:336px;max-height:calc(100vh - 140px);display:flex;flex-direction:column';
     dock.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#eef3fb;border-bottom:1px solid #c9d6ea">'+
-      '<b style="font-size:12px;color:#1E3A8A">📷 الفورمة — '+esc(code)+'</b>'+
+      '<b style="font-size:12px;color:#1E3A8A">📷 '+esc(tabName)+' — '+esc(code)+(legacy?' (قديمة)':'')+'</b>'+
       '<button onclick="setPhotoDockState(\'min\');renderPhotoDock()" title="تصغير" style="background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:6px;padding:3px 8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer">تصغير</button>'+
       '</div>'+
       '<div style="overflow:auto;padding:6px">'+
@@ -1141,7 +1182,7 @@ async function renderPhotoDock(){
       '<button onclick="pickFormPhoto()" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تغيير</button>'+
       '</div>';
     const img=dock.querySelector('img');
-    if(img) img.onclick=function(){ photoModal('الفورمة الورقية — العينة '+code,'<img src="'+src+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">'); };
+    if(img) img.onclick=function(){ photoModal('الفورمة الورقية — '+tabName+' — العينة '+code,'<img src="'+src+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">'); };
   }catch(e){}
 }
 
@@ -1578,7 +1619,8 @@ function saveCurrentSample(){
       testDate: ST.testDate||'', tech: ST.tech||'', consultant: ST.consultant||'',
       show: Object.assign({},ST.show||{}),
       t: currentStatus(),
-      photo: fIdx()[code]?1:0,
+      photo: fTabsOf(code).length?1:0,
+      photos: FORM_TABS.reduce(function(o,t){ if(fHas(code,t)) o[t]=1; return o; },{}),
       req: {g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c},
       f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor')),
           sg:pack(diffForm('d854')), ca:pack(diffForm('c127'))},
@@ -1657,7 +1699,11 @@ function deleteSample(id){
   if(!s) return;
   if(!confirm('حذف العينة '+s.code+' نهائياً؟')) return;
   const w=logWrite(arr.filter(x=>x.id!==id));
-  if(fIdx()[s.code]){ try{ fdbDel(s.code); const ix=fIdx(); delete ix[s.code]; fIdxSet(ix); }catch(e){} }
+  try{
+    const ix=fIdx(), c=String(s.code||'');
+    FORM_TABS.map(t=>fKey(c,t)).concat([c]).forEach(k=>{ if(ix[k]){ fdbDel(k); delete ix[k]; } });
+    fIdxSet(ix);
+  }catch(e){}
   renderLog(); try{ renderFormPhoto(); }catch(e){}
   flash(w.disk?('اتحذفت العينة '+s.code):('اتحذفت من السجل الحالي — المتصفح رافض يخزن التعديل'));
 }
@@ -1667,9 +1713,15 @@ async function exportLog(){
   /* صور الفورمة بتتحط جوه ملف التصدير نفسه (base64) لو موجودة */
   const idx=fIdx(); let withPhoto=0;
   for(const it of arr){
-    if(it && it.code && idx[it.code]){
-      try{ const rec=await fdbGet(it.code); if(rec&&rec.data){ it._photo=rec.data; withPhoto++; } }catch(e){}
+    if(!it||!it.code) continue;
+    const c=String(it.code), phs={};
+    for(const t of FORM_TABS){
+      const k=fKey(c,t);
+      if(!idx[k]) continue;
+      try{ const rec=await fdbGet(k); if(rec&&rec.data){ phs[t]=rec.data; withPhoto++; } }catch(e){}
     }
+    if(Object.keys(phs).length) it._photos=phs;
+    if(idx[c]){ try{ const lg=await fdbGet(c); if(lg&&lg.data) it._photo=lg.data; }catch(e){} }
   }
   const blob=new Blob([JSON.stringify({app:'quick-lab',version:1,exportedAt:new Date().toISOString(),items:arr},null,1)],{type:'application/json'});
   const a=document.createElement('a');
@@ -1698,6 +1750,17 @@ function importLog(inp){
           const ix=fIdx(); ix[it.code]={ts:Date.now(),name:'من ملف التصدير'}; fIdxSet(ix);
         }catch(e){}
         delete it._photo;
+      }
+      if(it._photos&&typeof it._photos==='object'){
+        FORM_TABS.forEach(t=>{
+          const d=it._photos[t]; if(!d) return;
+          try{
+            const k=fKey(it.code,t);
+            fdbPut(k,{code:it.code,tab:t,key:k,data:d,ts:Date.now(),name:'من ملف التصدير'});
+            const ix=fIdx(); ix[k]={ts:Date.now(),name:'من ملف التصدير',tab:t}; fIdxSet(ix);
+          }catch(e){}
+        });
+        delete it._photos;
       }
       const i=arr.findIndex(x=>x.code===it.code);
       if(i>=0){ arr[i]=Object.assign({},it,{id:arr[i].id}); upd++; }
@@ -1754,6 +1817,9 @@ function renderLog(){
     wrap.innerHTML='<div class="note">'+(q?'مفيش نتايج للبحث ده.':'مفيش عينات محفوظة لسه — املأ بيانات العينة فوق، وبعد ما تسجل القراءات اضغط «حفظ في السجل» في شريط أي تبويب.')+'</div>';
     return;
   }
+  const mark=(code,tab)=> fHas(code,tab)
+    ? '<a href="#" onclick="viewFormPhoto(\''+esc(code)+'\',\''+tab+'\');return false;" title="صورة فورمة '+esc(FORM_TABNAME[tab])+'" style="text-decoration:none;font-size:11.5px;margin-right:3px">📷</a>'
+    : '';
   const rows=arr.map(s=>{
     const t=normT(s);
     return '<tr>'+
@@ -1761,13 +1827,13 @@ function renderLog(){
       '<td data-l="التاريخ">'+esc(s.date||'—')+'</td>'+
       '<td data-l="العميل">'+esc(s.client||'—')+'</td>'+
       '<td data-l="المشروع">'+esc(s.project||'—')+'</td>'+
-      '<td data-l="التدرج">'+stPill(t.g)+'</td>'+
-      '<td data-l="أتربيرج">'+stPill(t.a)+'</td>'+
-      '<td data-l="البروكتور">'+stPill(t.p)+'</td>'+
+      '<td data-l="التدرج">'+stPill(t.g)+mark(s.code,'gradation')+'</td>'+
+      '<td data-l="أتربيرج">'+stPill(t.a)+mark(s.code,'atterberg')+'</td>'+
+      '<td data-l="البروكتور">'+stPill(t.p)+mark(s.code,'proctor')+'</td>'+
       '<td data-l="التصنيف">'+stPill(t.c)+'</td>'+
-      '<td data-l="الكثافة النوعية">'+stPill(t.s)+'</td>'+
-      '<td data-l="الركام الخشن">'+stPill(t.x)+'</td>'+
-      '<td class="racts">'+(fIdx()[s.code]?'<button class="btn" title="صورة الفورمة الورقية" onclick="viewFormPhoto(\''+esc(s.code)+'\')">📷</button>':'')+
+      '<td data-l="الكثافة النوعية">'+stPill(t.s)+mark(s.code,'d854')+'</td>'+
+      '<td data-l="الركام الخشن">'+stPill(t.x)+mark(s.code,'c127')+'</td>'+
+      '<td class="racts">'+(fLegacy(s.code)?'<button class="btn" title="صورة قديمة مش مربوطة بتبويب" onclick="viewFormPhoto(\''+esc(s.code)+'\',\'*\')">📷</button>':'')+
         '<button class="btn primary" onclick="editSample(\''+s.id+'\')">تعديل</button>'+
         '<button class="btn" onclick="openSample(\''+s.id+'\')">فتح</button>'+
         '<button class="btn" onclick="duplicateSample(\''+s.id+'\')">نسخة</button>'+
