@@ -394,6 +394,7 @@ function refreshResults(){
   /* أول حاجة: اسحب الأرقام اللي جاية من تبويب تاني (لو المصدر فيه بيانات) */
   try{ syncLinks(false); }catch(e){}
   try{ g=readGradation(); }catch(e){}
+  try{ pushOversizeToD854(); }catch(e){}
   try{ a=readAtterberg(); }catch(e){}
   try{ p=readProctor(); }catch(e){}
   const bridge={code:ST.code,project:ST.project,client:ST.client,date:ST.date,
@@ -1082,6 +1083,29 @@ function diffForm(t){
   Object.keys(bmap).forEach(id=>{ if(meta[id]) return; if(!seen[id] && bmap[id]!=='') out.push(id+'\u0001\u0003'); });
   return out.join('\u0002');
 }
+/* نسبة المحجوز على 4.75 مم في D854 بتتسحب أوتوماتيك من تبويب التدرج (نفس كود العينة) */
+function pushOversizeToD854(){
+  try{
+    const f=$('f-d854'); const w=f&&f.contentWindow;
+    if(!w||typeof w.setOversizeFromGradation!=='function') return;
+    let p4=NaN;
+    try{ const g=readGradation(); if(g&&isFinite(g.p4)) p4=g.p4; }catch(e){}
+    w.setOversizeFromGradation(isFinite(p4)?p4:null, ST.code||'');
+    /* كثافة المحجوز G1@20 = الوزن النوعي الجاف (OD) للركام الخشن من تبويب C127 */
+    try{
+      const cd=docOf('c127'); let g1=NaN;
+      if(cd){
+        const A=parseFloat((cd.getElementById('A')||{}).value), B=parseFloat((cd.getElementById('B')||{}).value), C=parseFloat((cd.getElementById('C')||{}).value);
+        if(isFinite(A)&&isFinite(B)&&isFinite(C)&&(B-C)>0) g1=A/(B-C);
+        if(!isFinite(g1)){
+          const e=cd.getElementById('rOD'); const v=e?numOf(e.textContent):NaN;
+          if(isFinite(v)&&v>0) g1=v;
+        }
+      }
+      if(typeof w.setOversizeG1==='function') w.setOversizeG1(isFinite(g1)?g1:null, ST.code||'');
+    }catch(e){}
+  }catch(e){}
+}
 function recalcAll(){
   try{ const w=$('f-gradation').contentWindow;
     ['calculate','s1_calculate','ss_calculate'].forEach(fn=>{ try{ if(typeof w[fn]==='function') w[fn](); }catch(e){} });
@@ -1093,6 +1117,7 @@ function recalcAll(){
     try{ if(typeof w.calcPL==='function') w.calcPL(); }catch(e){}
     try{ if(typeof w.updateReport==='function') w.updateReport(); }catch(e){}
   }catch(e){}
+  try{ pushOversizeToD854(); }catch(e){}
   ['d854','c127'].forEach(t=>{
     try{ const w=$('f-'+t).contentWindow;
       if(w && typeof w.calcAll==='function') w.calcAll();
@@ -2114,11 +2139,13 @@ function _buildCombinedReport(){
   function _hasData(t){
     try{
       var f=document.getElementById('f-'+t); if(!f||!f.contentDocument) return false;
-      var id=(t==='d854')?'rG':((t==='c127')?'rOD':null);
-      if(!id) return true;
-      var e=f.contentDocument.getElementById(id);
-      var v=e?String(e.textContent||'').trim():'';
-      return !!v && v!=='\u2014';
+      var ids=(t==='d854')?['rGf','rG']:((t==='c127')?['rOD']:null);
+      if(!ids) return true;
+      return ids.some(function(id){
+        var e=f.contentDocument.getElementById(id);
+        var v=e?String(e.textContent||'').trim():'';
+        return !!v && v!=='\u2014';
+      });
     }catch(e){ return false; }
   }
   if(s.g) sel.push(['gradation',{t:'Gradation',c:'ASTM D6913'}]);

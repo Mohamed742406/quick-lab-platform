@@ -46,12 +46,17 @@
   .btns button{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
   .btns button.sec{background:#6b7f99}
   #reportD854{display:none}
+  .flask-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px}
+  .flask-tbl th,.flask-tbl td{border:1px solid var(--border);padding:5px 7px;text-align:right}
+  .flask-tbl thead th{background:#eef3fb;color:var(--blue);font-weight:700;text-align:center}
+  .flask-tbl td.c{background:#f6faf8;color:var(--green);font-weight:700;text-align:center}
+  .flask-tbl td.cell{text-align:center;padding:3px 4px}
+  .flask-tbl input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:6px;padding:5px 6px;font:inherit;font-size:12px;text-align:center}
 </style>
 </head>
 <body>
 <div class="topbar">
   <button class="active">D854</button>
-  <button onclick="demo()">بيانات تجريبية</button>
   <button onclick="calcAll()">احسب</button>
 </div>
 <div class="container">
@@ -59,15 +64,43 @@
   <p class="subtitle">ASTM D854-14 · الدورق (Pycnometer) · تصحيح لـ20°م</p>
 
   <input type="hidden" id="projName854"><input type="hidden" id="tech"><input type="hidden" id="consultant"><input type="hidden" id="clientName854">
+
   <div class="card">
-    <div class="bname">1) معايرة الدورق — بند 8.1 و8.8</div>
+    <div class="bname">1) بيانات فورمة المعمل — الطريقة الحجمية (تجربتين)</div>
+    <table class="flask-tbl">
+      <thead><tr><th style="width:44%">البيان</th><th style="width:20%">الرمز</th><th>تجربة 1</th><th>تجربة 2</th></tr></thead>
+      <tbody>
+        <tr><td>رقم الدورق الحجمي</td><td style="text-align:center">No.</td>
+            <td class="cell"><input id="fn1" type="text"></td><td class="cell"><input id="fn2" type="text"></td></tr>
+        <tr><td>وزن الدورق + ماء لحد العلامة</td><td style="text-align:center">W1 (جم)</td>
+            <td class="cell"><input id="w11" type="number" step="0.01"></td><td class="cell"><input id="w12" type="number" step="0.01"></td></tr>
+        <tr><td>وزن الدورق + تربة + ماء لحد العلامة</td><td style="text-align:center">W2 (جم)</td>
+            <td class="cell"><input id="w21" type="number" step="0.01"></td><td class="cell"><input id="w22" type="number" step="0.01"></td></tr>
+        <tr><td>وزن التربة الجافة</td><td style="text-align:center">Ws (جم)</td>
+            <td class="cell"><input id="ws1" type="number" step="0.01"></td><td class="cell"><input id="ws2" type="number" step="0.01"></td></tr>
+        <tr><td>حرارة الاختبار</td><td style="text-align:center">T (°م)</td>
+            <td class="cell"><input id="tt1" type="number" step="0.1"></td><td class="cell"><input id="tt2" type="number" step="0.1"></td></tr>
+        <tr><td>وزن الماء المزاح بواسطة الحبيبات</td><td style="text-align:center">Ww = (W1 + Ws) − W2</td>
+            <td class="c" id="fww1">—</td><td class="c" id="fww2">—</td></tr>
+        <tr><td>الوزن النوعي عند حرارة الاختبار</td><td style="text-align:center">Gs(T) = Ws / Ww</td>
+            <td class="c" id="fgst1">—</td><td class="c" id="fgst2">—</td></tr>
+        <tr><td>معامل التصحيح لـ20°م</td><td style="text-align:center">A = ρw,T / 0.9982063</td>
+            <td class="c" id="fA1">—</td><td class="c" id="fA2">—</td></tr>
+        <tr><td>الوزن النوعي عند 20°م</td><td style="text-align:center">Gs(20) = A × Gs(T)</td>
+            <td class="c" id="fg201">—</td><td class="c" id="fg202">—</td></tr>
+      </tbody>
+    </table>
+    <div id="flaskAvg" class="note">ادخل أوزان التجربتين (W1 و W2 و Ws وحرارة الاختبار) ويظهر المتوسط هنا.</div>
+  </div>
+  <div class="card">
+    <div class="bname">2) معايرة الدورق (اختياري) — بند 8.1 و8.8</div>
     <div class="grid3">
-      <div class="row"><label>كتلة الدورق الجاف Mp (جم)</label><input id="mp" type="number" step="0.01" value="150.21"></div>
-      <div class="row"><label>حجم الدورق المعاير Vp (مل)</label><input id="vp" type="number" step="0.01" value="250.02"></div>
-      <div class="row"><label>حرارة المعايرة (°م)</label><input id="tc" type="number" step="0.1" value="23.0"></div>
+      <div class="row"><label>كتلة الدورق الجاف Mp (جم)</label><input id="mp" type="number" step="0.01" placeholder="كتلة الدورق"></div>
+      <div class="row"><label>حجم الدورق المعاير Vp (مل)</label><input id="vp" type="number" step="0.01" placeholder="الحجم المعاير"></div>
+      <div class="row"><label>حرارة المعايرة (°م)</label><input id="tc" type="number" step="0.1" placeholder="حرارة المعايرة"></div>
     </div>
     <div class="grid3">
-      <div class="row"><label>كتلة الدورق+الماء عند المعايرة Mpw,c (جم)</label><input id="mpwc" type="number" step="0.01" value="399.62"></div>
+      <div class="row"><label>كتلة الدورق+الماء عند المعايرة Mpw,c (جم)</label><input id="mpwc" type="number" step="0.01" placeholder="قراءة المعايرة"></div>
       <div class="row"><label>انحراف الحجم المسموح (مل) — بند 8.8</label><input id="smax" type="number" step="0.01" value="0.05"></div>
       <div class="row"><label>انحراف الكتلة المسموح (جم) — بند 8.1</label><input id="smaxm" type="number" step="0.01" value="0.02"></div>
     </div>
@@ -75,17 +108,19 @@
   </div>
 
   <div class="card">
-    <div class="bname">2) بيانات الاختبار — بند 8 و9</div>
+    <div class="bname">3) الطريقة البديلة — الدورق المعاير (بند 8 و9)</div>
     <div class="grid3">
-      <div class="row"><label>حرارة الاختبار T (°م)</label><input id="t" type="number" step="0.1" value="25.5"></div>
-      <div class="row"><label>كتلة الحبيبات الجافة Ms (جم)</label><input id="ms" type="number" step="0.01" value="50.15"></div>
-      <div class="row"><label>الدورق+التربة+الماء Mpws,t (جم)</label><input id="mpws" type="number" step="0.01" value="430.66"></div>
+      <div class="row"><label>حرارة الاختبار T (°م)</label><input id="t" type="number" step="0.1" placeholder="حرارة الاختبار"></div>
+      <div class="row"><label>كتلة الحبيبات الجافة Ms (جم)</label><input id="ms" type="number" step="0.01" placeholder="كتلة الحبيبات الجافة"></div>
+      <div class="row"><label>الدورق+التربة+الماء Mpws,t (جم)</label><input id="mpws" type="number" step="0.01" placeholder="قراءة الدورق+التربة+الماء"></div>
     </div>
     <div class="grid3">
-      <div class="row"><label>نسبة المحجوز على 4.75 مم R % (اختياري — بند 10.4)</label><input id="R" type="number" step="0.1" value="0"></div>
-      <div class="row"><label>كثافة المحجوز G1@20 من C127 (اختياري)</label><input id="g1" type="number" step="0.01" value=""></div>
-      <div class="row"><label>رقم العينة</label><input id="sno" type="text" value="S-001"></div>
+      <div class="row"><label>نسبة المحجوز على 4.75 مم R % (بند 10.4 — تتسحب من التدرج)</label><input id="R" type="number" step="0.1" placeholder="تتسحب أوتوماتيك من التدرج"></div>
+      <div class="row"><label>كثافة المحجوز G1@20 (من C127 — OD)</label><input id="g1" type="number" step="0.01" placeholder="تتسحب أوتوماتيك من C127"></div>
+      <div class="row"><label>رقم العينة</label><input id="sno" type="text" placeholder="رقم العينة"></div>
     </div>
+    <div id="rSrcNote" class="note" style="display:none"></div>
+    <div id="g1Note" class="note" style="display:none"></div>
     <div class="grid3">
       <div class="row"><label>إصدار المواصفة (يظهر في عنوان التقرير)</label><input id="ed" type="text" value="D854-14" oninput="setEd()"></div>
     </div>
@@ -101,13 +136,13 @@
 
   <div class="btns">
     <button onclick="calcAll()">احسب النتيجة</button>
-    <button class="sec" onclick="demo()">بيانات تجريبية</button>
   </div>
 
   <div class="card">
     <div class="bname">النتيجة</div>
     <div class="res" id="resBox">
-      <div class="box"><span>الوزن النوعي عند 20°م G@20</span><b id="rG">—</b></div>
+      <div class="box"><span>Gs عند 20°م — متوسط فورمة المعمل</span><b id="rGf">—</b></div>
+      <div class="box"><span>الوزن النوعي عند 20°م G@20 (طريقة الدورق المعاير)</span><b id="rG">—</b></div>
       <div class="box"><span>عند حرارة الاختبار Gt</span><b id="rGt">—</b></div>
       <div class="box"><span>معامل الحرارة K</span><b id="rK">—</b></div>
       <div class="box"><span>المتوسط الموزون (مع حصى)</span><b id="rGavg">—</b></div>
@@ -129,7 +164,7 @@
     </div>
   </div>
 
-  <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px">1. PROJECT INFORMATION</div>
+  <div class="sec-h" style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px"><span class="sec-n">1</span>. PROJECT INFORMATION</div>
   <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
     <tr>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px;width:16%">Client</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpClient">—</td>
@@ -150,7 +185,33 @@
     </tr>
   </table>
 
-  <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px">2. APPARATUS CALIBRATION — <span class="edText">D854-14</span></div>
+  <div class="sec-h" style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px"><span class="sec-n">2</span>. TEST DATA AND CALCULATION — VOLUMETRIC FLASK, TWO TRIALS — <span class="edText">D854-14</span></div>
+  <div class="rpt-grow">
+  <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
+    <thead><tr style="background:#14213d;color:#fff">
+      <th style="border:1px solid #ccd6e4;padding:6px 9px;text-align:left">Item</th>
+      <th style="border:1px solid #ccd6e4;padding:6px 9px">Symbol / equation</th>
+      <th style="border:1px solid #ccd6e4;padding:6px 9px">Flask 1</th>
+      <th style="border:1px solid #ccd6e4;padding:6px 9px">Flask 2</th>
+    </tr></thead>
+    <tbody>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px">Volumetric flask No.</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfNo1">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfNo2">&mdash;</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px">Mass of flask + water filled to the mark</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">W1 (g)</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfW11">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfW12">&mdash;</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px">Mass of flask + soil + water filled to the mark</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">W2 (g)</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfW21">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfW22">&mdash;</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px">Mass of oven-dry soil</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">Ws (g)</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfWs1">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfWs2">&mdash;</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px">Test temperature</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">T (&deg;C)</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfT1">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfT2">&mdash;</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px">Mass of water displaced by the soil solids</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">Ww = (W1 + Ws) &minus; W2</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfWw1">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfWw2">&mdash;</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px">Specific gravity at test temperature</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">Gs(T) = Ws / Ww</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfGst1">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfGst2">&mdash;</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px">Temperature coefficient at T</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">A = &rho;w,T / 0.9982063 (Table 2)</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfA1">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfA2">&mdash;</td></tr>
+      <tr style="background:#eef3fa;font-weight:bold"><td style="border:1px solid #ccd6e4;padding:6px 9px">Specific gravity at 20 &deg;C</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">Gs(20&deg;C) = A &times; Gs(T)</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfG201">&mdash;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfG202">&mdash;</td></tr>
+      <tr style="background:#dfe8f5;font-weight:bold"><td colspan="2" style="border:1px solid #ccd6e4;padding:6px 9px">Average Gs at 20 &deg;C — reported to the nearest 0.01</td><td colspan="2" style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rfAvg">&mdash;</td></tr>
+      <tr><td colspan="4" style="border:1px solid #ccd6e4;padding:6px 9px;vertical-align:top;height:30px"><b>Notes:</b><div style="border-bottom:1px solid #cbd5e1;height:18px;margin-top:6px"></div><div style="border-bottom:1px solid #cbd5e1;height:18px"></div></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div id="rpPycBlock">
+  <div class="sec-h" style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px"><span class="sec-n">3</span>. APPARATUS CALIBRATION — <span class="edText">D854-14</span></div>
   <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
     <tr>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Mass of dry pycnometer, Mp (g)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpMp">—</td>
@@ -160,9 +221,10 @@
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Calibration temperature (°C)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpTc">—</td>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Density of water at Tc, &rho;w (g/mL)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpRw">—</td>
     </tr>
+
   </table>
 
-  <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px">3. TEST DATA AND CALCULATION — <span class="edText">D854-14</span></div>
+  <div class="sec-h" style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px"><span class="sec-n">4</span>. ALTERNATIVE CALCULATION — CALIBRATED PYCNOMETER — <span class="edText">D854-14</span></div>
   <div class="rpt-grow">
   <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
     <thead><tr style="background:#14213d;color:#fff">
@@ -186,21 +248,26 @@
   </table>
   </div>
 
+  </div>
+
   <div id="rpOversizeBlock" style="display:none">
-    <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px">4. SOIL CONTAINING OVERSIZE PARTICLES — <span class="edText">D854-14</span></div>
+    <div class="sec-h" style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px"><span class="sec-n">5</span>. SOIL CONTAINING OVERSIZE PARTICLES — <span class="edText">D854-14</span></div>
     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
       <tr>
         <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Percent retained on 4.75 mm, R (%)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpR">—</td>
         <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Percent passing, P (%)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpP">—</td>
       </tr>
       <tr>
+        <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">G2@20&deg;C of the passing part (this test)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpG2">—</td>
         <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">G1@20&deg;C of the retained part (ASTM C127)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpG1">—</td>
-        <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Gavg@20&deg;C = 1 / (R/(100&middot;G1) + P/(100&middot;G2))</th><td style="border:1px solid #ccd6e4;padding:6px 9px;font-weight:bold" id="rpGavg">—</td>
+      </tr>
+      <tr>
+        <th colspan="3" style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Gavg@20&deg;C = 1 / (R/(100&middot;G1) + P/(100&middot;G2))</th><td style="border:1px solid #ccd6e4;padding:6px 9px;font-weight:bold" id="rpGavg">—</td>
       </tr>
     </table>
   </div>
 
-  <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px"><span id="rpRemNo">4</span>. REMARKS AND STANDARD REFERENCES</div>
+  <div class="sec-h" style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px"><span class="sec-n">6</span>. REMARKS AND STANDARD REFERENCES</div>
   <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:8px">
     <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;line-height:1.55;text-align:left">
       <div>Reported to the nearest 0.01. Repeatability of the pycnometer mass within 0.02 g and of the calibrated volume within 0.05 mL.</div>
@@ -227,7 +294,140 @@ function kOf(T){ return rw(T)/0.9982063; }
 function f(x,n){ return isFinite(x)?x.toFixed(n):'—'; }
 
 let R={};
+function _codeOf(){ var e=document.getElementById('sno'); return e?(''+(e.value||'')).trim():''; }
+function rManualState(){
+  try{
+    var o=JSON.parse(localStorage.getItem('ql_d854_R_manual')||'{}');
+    return !!(o && o.manual===true && (''+(o.code||''))===_codeOf());
+  }catch(e){ return false; }
+}
+function setRManual(on){
+  try{ localStorage.setItem('ql_d854_R_manual',JSON.stringify({code:_codeOf(),manual:!!on})); }catch(e){}
+}
+var _Rsetting=false;
+function renderRNote(state,info){
+  var el=document.getElementById('rSrcNote'); if(!el) return;
+  el.style.display='block';
+  if(state==='auto'){
+    el.innerHTML='<b>R = '+f(info.R,1)+'%</b> — مسحوبة أوتوماتيك من تبويب التدرج: المار من منخل 4.75 مم = '+f(info.p4,1)+'% · العينة «'+(info.code||'—')+'»  '
+      +'<a href="#" id="rManualLink" style="color:#1E3A8A;font-weight:700">✍ أدخلها يدوي</a>';
+  }else if(state==='manual'){
+    el.innerHTML='<b>R = '+f(info.R,1)+'%</b> — قيمة يدوية (مش هتتغير لو التدرج اتحدّث)  '
+      +'<a href="#" id="rPullLink" style="color:#1E3A8A;font-weight:700">↻ اسحب من التدرج تاني</a>';
+  }else if(state==='other'){
+    el.innerHTML='فيه تدرج محسوب بكود عينة تاني «'+(info.otherCode||'—')+'» — مش هسحب منه. R يدوي دلوقتي.';
+  }else{
+    el.innerHTML='مفيش تدرج محسوب بنفس كود العينة — ادخل R يدوي، أو احسب التدرج الأول وبعدها اضغط «احسب» هنا.';
+  }
+  var ml=document.getElementById('rManualLink');
+  if(ml) ml.onclick=function(ev){ ev.preventDefault(); setRManual(true); var v=num('R'); renderRNote('manual',{R:isFinite(v)?v:NaN}); return false; };
+  var pl=document.getElementById('rPullLink');
+  if(pl) pl.onclick=function(ev){ ev.preventDefault(); setRManual(false); pullROversize(null,null,true); return false; };
+}
+/* بتتنادى من المنصة الموحدة: p4 = نسبة المار من منخل 4.75 مم من تبويب التدرج */
+function setOversizeFromGradation(p4, code){
+  pullROversize(p4, code, false);
+}
+function pullROversize(p4, code, force){
+  var el=document.getElementById('R'); if(!el) return;
+  var myCode=_codeOf();
+  if(typeof p4!=='number'||!isFinite(p4)) p4=NaN;
+  if(!isFinite(p4)){
+    try{ var b=JSON.parse(localStorage.getItem(BRIDGE)||'{}');
+         if(b&&b.grad&&typeof b.grad.p4==='number'&&isFinite(b.grad.p4)){ p4=+b.grad.p4; if(code===undefined||code===null) code=b.code||''; } }catch(e){}
+  }
+  if(!isFinite(p4)){ if(!rManualState()) renderRNote('none',{}); return; }
+  if(code===undefined||code===null) code=myCode;
+  if(myCode && code && (''+code).trim()!=='' && (''+code).trim()!==myCode){
+    if(!rManualState()) renderRNote('other',{otherCode:(''+code).trim()});
+    return;
+  }
+  if(rManualState() && !force){ var v=num('R'); renderRNote('manual',{R:isFinite(v)?v:NaN}); return; }
+  var Rv=Math.max(0,Math.min(100,100-(+p4)));
+  _Rsetting=true;
+  el.value=(Math.round(Rv*10)/10).toFixed(1);
+  el.dispatchEvent(new Event('change',{bubbles:true}));
+  _Rsetting=false;
+  setRManual(false);
+  renderRNote('auto',{R:Rv,p4:+p4,code:(''+(code||myCode)).trim()});
+}
+/* ══ كثافة المحجوز G1@20: تتسحب أوتوماتيك من تبويب C127 (نفس كود العينة) مع تعديل يدوي ══ */
+function g1ManualState(){
+  try{ var o=JSON.parse(localStorage.getItem('ql_d854_g1_manual')||'{}');
+       return !!(o && o.manual===true && (''+(o.code||''))===_codeOf()); }catch(e){ return false; }
+}
+function setG1Manual(on){ try{ localStorage.setItem('ql_d854_g1_manual',JSON.stringify({code:_codeOf(),manual:!!on})); }catch(e){} }
+var _g1setting=false, _g1C127=NaN;
+function renderG1Note(state,info){
+  var el=document.getElementById('g1Note'); if(!el) return;
+  var disp=document.getElementById('g1disp');
+  el.style.display='block';
+  if(disp) disp.value=isFinite(info&&info.g1)?(Math.round(info.g1*100)/100).toFixed(2):'—';
+  if(state==='c127'){
+    el.innerHTML='<b>G1@20 = '+f(info.g1,2)+'</b> — مسحوبة أوتوماتيك من تبويب C127 (الوزن النوعي الجاف OD للركام الخشن) · العينة «'+(info.code||'—')+'»  '
+      +'<a href="#" id="g1ManualLink" style="color:#1E3A8A;font-weight:700">✍ أدخلها يدوي</a>';
+  }else if(state==='manual'){
+    el.innerHTML='<b>G1@20 = '+f(info.g1,2)+'</b> — قيمة يدوية (مش هتتغير لو C127 اتحدّث)  '
+      +(_g1C127>0?'<a href="#" id="g1PullLink" style="color:#1E3A8A;font-weight:700">↻ اسحب من C127 ('+_g1C127.toFixed(2)+')</a>':'');
+  }else{
+    el.innerHTML='كثافة المحجوز G1@20 فاضية — احسب الوزن النوعي للركام الخشن في تبويب C127 وبتتسحب لوحدها، أو اكتبها يدوي.';
+  }
+  var ml=document.getElementById('g1ManualLink');
+  if(ml) ml.onclick=function(ev){ ev.preventDefault(); setG1Manual(true); var v=num('g1'); renderG1Note('manual',{g1:v}); return false; };
+  var pl=document.getElementById('g1PullLink');
+  if(pl) pl.onclick=function(ev){ ev.preventDefault(); setG1Manual(false); if(isFinite(_g1C127)) applyG1(_g1C127); else renderG1Note('none',{}); return false; };
+}
+function applyG1(v){
+  var el=document.getElementById('g1'); if(!el) return;
+  _g1setting=true; el.value=(Math.round(v*100)/100).toFixed(2); el.dispatchEvent(new Event('change',{bubbles:true})); _g1setting=false;
+}
+/* بتتنادى من المنصة الموحدة بقيمة C127 (OD) */
+function setOversizeG1(g1, code){
+  if(typeof g1!=='number'||!isFinite(g1)||g1<=0){ _g1C127=NaN; if(!g1ManualState()){ var c=num('g1'); renderG1Note(isFinite(c)&&c>0?'manual':'none',{g1:c}); } return; }
+  _g1C127=g1;
+  var myCode=_codeOf();
+  if(myCode && code && (''+code).trim()!=='' && (''+code).trim()!==myCode){
+    if(!g1ManualState()) renderG1Note('none',{});
+    return;
+  }
+  if(g1ManualState()){ var v=num('g1'); renderG1Note('manual',{g1:isFinite(v)?v:NaN}); return; }
+  applyG1(g1);
+  renderG1Note('c127',{g1:g1,code:(''+(code||myCode)).trim()});
+}
+function refreshG1(){
+  if(g1ManualState()){ var v=num('g1'); renderG1Note('manual',{g1:isFinite(v)?v:NaN}); return; }
+  if(isFinite(_g1C127)&&_g1C127>0){ applyG1(_g1C127); renderG1Note('c127',{g1:_g1C127,code:_codeOf()}); return; }
+  var cur=num('g1');
+  if(isFinite(cur)&&cur>0){ renderG1Note('manual',{g1:cur}); return; }
+  renderG1Note('none',{});
+}
+function calcFlask(){
+  var out=[];
+  for(var i=1;i<=2;i++){
+    var W1=num('w1'+i), W2=num('w2'+i), Ws=num('ws'+i), Tf=num('tt'+i);
+    var Ww=(isFinite(W1)&&isFinite(Ws)&&isFinite(W2))?(W1+Ws-W2):NaN;
+    var Gst=(isFinite(Ww)&&Ww>0&&isFinite(Ws))?Ws/Ww:NaN;
+    var A=isFinite(Tf)?kOf(Tf):NaN;
+    var G20=(isFinite(Gst)&&isFinite(A))?Gst*A:NaN;
+    var noEl=document.getElementById('fn'+i);
+    out.push({no:(noEl&&noEl.value||'').trim(),W1:W1,W2:W2,Ws:Ws,T:Tf,Ww:Ww,Gst:Gst,A:A,G20:G20});
+    setT('fww'+i,f(Ww,2)); setT('fgst'+i,f(Gst,4)); setT('fA'+i,f(A,5)); setT('fg20'+i,f(G20,3));
+  }
+  var g=out.map(function(x){return x.G20;}).filter(function(x){return isFinite(x);});
+  var avg=g.length?g.reduce(function(a,b){return a+b;},0)/g.length:NaN;
+  var diff=(g.length===2)?Math.abs(g[0]-g[1]):NaN;
+  var el=document.getElementById('flaskAvg');
+  if(el){
+    if(isFinite(avg)){
+      el.innerHTML='<b>متوسط Gs عند 20°م = '+avg.toFixed(3)+'</b> — يُبلغ لأقرب 0.01: <b>'+avg.toFixed(2)+'</b>'+(isFinite(diff)?' · فرق التجربتين = '+diff.toFixed(3):'');
+    }else{
+      el.textContent='ادخل أوزان التجربتين (W1 و W2 و Ws وحرارة الاختبار) ويظهر المتوسط هنا.';
+    }
+  }
+  return {trials:out,avg:avg,diff:diff};
+}
 function calcAll(){
+  const FL=calcFlask();
   const mp=num('mp'), vpIn=num('vp'), mpwc=num('mpwc'), tc=num('tc');
   const T=num('t'), Ms=num('ms'), Mpws=num('mpws');
   const RwT=rw(T), K=kOf(T);
@@ -246,24 +446,29 @@ function calcAll(){
   const Gt = Ms/Mw;
   const G20 = K*Gt;
   const Rr=num('R'), G1=num('g1');
+  const G20eff=isFinite(FL.avg)?FL.avg:G20;   /* G2 = وزن نوعي الجزء الناعم: متوسط فورمة المعمل لو موجود */
   let Gavg=NaN;
-  if(isFinite(Rr)&&Rr>0&&isFinite(G1)&&G1>0){
+  if(isFinite(Rr)&&Rr>0&&isFinite(G1)&&G1>0&&isFinite(G20eff)){
     const P=100-Rr;
-    Gavg = 1/( Rr/(100*G1) + P/(100*G20) );
+    Gavg = 1/( Rr/(100*G1) + P/(100*G20eff) );
   }
-  R={mp,vp,tc,mpwc,T,Ms,Mpws,RwT,K,Mpwt,Mw,Gt,G20,R:Rr,G1,Gavg,
-     g20:Math.round(G20*100)/100, gt:Math.round(Gt*1000)/1000};
+  R={mp,vp,tc,mpwc,T,Ms,Mpws,RwT,K,Mpwt,Mw,Gt,G20,R:Rr,G1,Gavg,G2:G20eff,flask:FL,
+     g20:Math.round(G20*100)/100, gt:Math.round(Gt*1000)/1000, g20f:isFinite(FL.avg)?Math.round(FL.avg*100)/100:NaN};
 
+  setT('rGf',isFinite(FL.avg)?FL.avg.toFixed(2):'—');
   setT('rG',isFinite(G20)?G20.toFixed(2):'—');
   setT('rGt',f(Gt,3)); setT('rK',f(K,5)); setT('rGavg',isFinite(Gavg)?Gavg.toFixed(2):'—');
   document.getElementById('calBox').textContent = calMsg || 'Vp المحسوب من Mpw,c بيظهر هنا لو أدخلت قراءة المعايرة.';
   const mb=document.getElementById('msgBox');
-  if(isFinite(G20)&&(G20<2.4||G20>2.9)) mb.innerHTML='<div class="warn">النتيجة خارج المدى المتوقع لحبيبات التربة (2.4–2.9) — راجع الأوزان.</div>';
-  else mb.innerHTML='<div class="ok">G@20°C = '+G20.toFixed(2)+' — تقرير لأقرب 0.01 (بند 11.2.8).</div>';
+  var mainG=isFinite(FL.avg)?FL.avg:G20;
+  if(!isFinite(mainG)) mb.innerHTML='<div class="warn">ادخل بيانات التجربتين في الجدول الأول (فورمة المعمل) — W1 و W2 و Ws وحرارة الاختبار.</div>';
+  else if(mainG<2.4||mainG>2.9) mb.innerHTML='<div class="warn">النتيجة خارج المدى المتوقع لحبيبات التربة (2.4–2.9) — راجع الأوزان.</div>';
+  else mb.innerHTML='<div class="ok">Gs@20°C = '+mainG.toFixed(2)+' — تقرير لأقرب 0.01 (بند 11.2.8).</div>';
   fillReport();
   try{
     const b=JSON.parse(localStorage.getItem(BRIDGE)||'{}');
-    b.sg={g20:R.g20,gt:R.gt,k:K,t:T,ms:Ms,mw:Mw,rw:RwT,vp:vp,mp:mp,gavg:isFinite(Gavg)?Gavg:null,R:isFinite(Rr)?Rr:null,g1:isFinite(G1)?G1:null};
+    b.sg={g20:isFinite(R.g20f)?R.g20f:R.g20,gt:R.gt,k:K,t:T,ms:Ms,mw:Mw,rw:RwT,vp:vp,mp:mp,gavg:isFinite(Gavg)?Gavg:null,R:isFinite(Rr)?Rr:null,g1:isFinite(G1)?G1:null,
+          flask:FL.trials.map(function(x){return {no:x.no,w1:isFinite(x.W1)?x.W1:null,w2:isFinite(x.W2)?x.W2:null,ws:isFinite(x.Ws)?x.Ws:null,t:isFinite(x.T)?x.T:null,g20:isFinite(x.G20)?x.G20:null};})};
     localStorage.setItem(BRIDGE,JSON.stringify(b));
   }catch(e){}
   return R;
@@ -273,6 +478,17 @@ function setEd(){
   var q=document.querySelectorAll('#reportD854 .edText');
   for(var i=0;i<q.length;i++) q[i].textContent=v;
   try{ localStorage.setItem('ql_ed_d854',v); }catch(e){}
+}
+function renumberSecs(){
+  var pb=document.getElementById('rpPycBlock'), ob=document.getElementById('rpOversizeBlock');
+  var hs=document.querySelectorAll('#reportD854 .sec-h'), n=0;
+  for(var i=0;i<hs.length;i++){
+    var h=hs[i];
+    if(pb&&pb.style.display==='none'&&pb.contains(h)) continue;
+    if(ob&&ob.style.display==='none'&&ob.contains(h)) continue;
+    n++;
+    var sn=h.querySelector('.sec-n'); if(sn) sn.textContent=n;
+  }
 }
 function fillReport(){
   const g=id=>document.getElementById(id);
@@ -297,23 +513,29 @@ function fillReport(){
   S('rpG20',f(R.G20,2));
   const ob=g('rpOversizeBlock');
   var showOv=isFinite(R.R)&&R.R>0&&isFinite(R.Gavg);
-  if(showOv){ ob.style.display='block'; S('rpR',f(R.R,1)); S('rpP',f(100-R.R,1)); S('rpG1',f(R.G1,2)); S('rpGavg',f(R.Gavg,2)); }
+  if(showOv){ ob.style.display='block'; S('rpR',f(R.R,1)); S('rpP',f(100-R.R,1)); S('rpG1',f(R.G1,2)); S('rpG2',f(R.G2,2)); S('rpGavg',f(R.Gavg,2)); }
   else ob.style.display='none';
-  S('rpRemNo', showOv?'5':'4');
+  // الطريقة الحجمية — فورمة المعمل
+  var FL=R.flask||{trials:[]};
+  (FL.trials||[]).forEach(function(x,i){
+    var n=i+1;
+    S('rfNo'+n, x.no||'—'); S('rfW1'+n, f(x.W1,2)); S('rfW2'+n, f(x.W2,2)); S('rfWs'+n, f(x.Ws,2));
+    S('rfT'+n, f(x.T,1)); S('rfWw'+n, f(x.Ww,2)); S('rfGst'+n, f(x.Gst,4)); S('rfA'+n, f(x.A,5)); S('rfG20'+n, f(x.G20,3));
+  });
+  S('rfAvg', isFinite(FL.avg)? f(FL.avg,3)+'   (reported: '+f(FL.avg,2)+')' : '—');
+  var pycUsed=[R.mp,R.vp,R.tc,R.Mpws,R.Ms].some(function(v){return isFinite(v);});
+  var pb=g('rpPycBlock'); if(pb) pb.style.display=pycUsed?'block':'none';
+  renumberSecs();
 }
-function demo(){
-  document.getElementById('mp').value='150.21';
-  document.getElementById('vp').value='250.02';
-  document.getElementById('tc').value='23.0';
-  document.getElementById('mpwc').value='399.62';
-  document.getElementById('t').value='25.5';
-  document.getElementById('ms').value='50.15';
-  document.getElementById('mpws').value='430.66';
-  document.getElementById('R').value='0';
-  document.getElementById('g1').value='';
-  calcAll();
-}
-window.addEventListener('load',()=>{ try{calcAll();}catch(e){} });
+window.addEventListener('load',()=>{
+  var re=document.getElementById('R');
+  if(re){ re.addEventListener('input',function(){ if(!_Rsetting){ setRManual(true); var v=num('R'); renderRNote('manual',{R:isFinite(v)?v:NaN}); } }); }
+  var g1e=document.getElementById('g1');
+  if(g1e) g1e.addEventListener('input',function(){ if(!_g1setting){ setG1Manual(true); var v=num('g1'); renderG1Note('manual',{g1:isFinite(v)?v:NaN}); } });
+  try{ pullROversize(null,null,false); }catch(e){}
+  try{ refreshG1(); }catch(e){}
+  try{calcAll();}catch(e){}
+});
 </script>
 
 <!-- الحقول اللي بقت بتتدخل مرة واحدة من شريط «بيانات العينة» في المنصة الموحدة -->
