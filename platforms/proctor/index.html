@@ -672,7 +672,8 @@
   </div>
   <div class="constants">
     <label>الوزن النوعي لحبيبات التربة Gs (لمنحنى التشبع)
-      <input type="number" step="0.01" id="gsValue1557" value="2.70" oninput="calcAll('1557')">
+      <input type="number" step="0.01" id="gsValue1557" placeholder="تتسحب من D854" oninput="onGsInput('1557')">
+      <div id="gsNote1557" style="font-size:10.5px;color:#555;margin-top:3px;line-height:1.5"></div>
     </label>
     <label>شكل الرسم البياني (Chart Style)
       <select id="chartStyle1557" onchange="calcAll('1557')">
@@ -777,6 +778,11 @@
       <span id="correctedLegend1557" style="display:none;"><span class="sw" style="background:#1f8a5f;"></span>منحنى بعد تصحيح D4718</span>
       <span><span class="sw dashed"></span>منحنى التشبع (100% Saturation / ZAV)</span>
     </div>
+  </div>
+
+  <div id="zavBox1557" style="display:none;margin:8px 0 4px;background:#f7fbff;border:1px solid #cfe0f5;border-radius:10px;padding:8px 10px">
+    <div style="font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:5px">قيم خط التشبع (ZAV) — الكثافة الجافة عند كل نسبة مية، محسوبة من Gs</div>
+    <div class="table-scroll"><table id="zavTable1557" style="width:100%;border-collapse:collapse;font-size:11.5px"></table></div>
   </div>
 
   <div class="resultbox" id="resultBox1557">max dry density = -- , OMC = -- %</div>
@@ -1060,7 +1066,8 @@
   </div>
   <div class="constants">
     <label>الوزن النوعي لحبيبات التربة Gs (لمنحنى التشبع)
-      <input type="number" step="0.01" id="gsValue698" value="2.70" oninput="calcAll('698')">
+      <input type="number" step="0.01" id="gsValue698" placeholder="تتسحب من D854" oninput="onGsInput('698')">
+      <div id="gsNote698" style="font-size:10.5px;color:#555;margin-top:3px;line-height:1.5"></div>
     </label>
     <label>شكل الرسم البياني (Chart Style)
       <select id="chartStyle698" onchange="calcAll('698')">
@@ -1165,6 +1172,11 @@
       <span id="correctedLegend698" style="display:none;"><span class="sw" style="background:#1f8a5f;"></span>منحنى بعد تصحيح D4718</span>
       <span><span class="sw dashed"></span>منحنى التشبع (100% Saturation / ZAV)</span>
     </div>
+  </div>
+
+  <div id="zavBox698" style="display:none;margin:8px 0 4px;background:#f7fbff;border:1px solid #cfe0f5;border-radius:10px;padding:8px 10px">
+    <div style="font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:5px">قيم خط التشبع (ZAV) — الكثافة الجافة عند كل نسبة مية، محسوبة من Gs</div>
+    <div class="table-scroll"><table id="zavTable698" style="width:100%;border-collapse:collapse;font-size:11.5px"></table></div>
   </div>
 
   <div class="resultbox" id="resultBox698">max dry density = -- , OMC = -- %</div>
@@ -2420,6 +2432,8 @@ function checkMethodLimit(p){
 function calcAll(p){
   applyUnitLabels(p);
   checkMethodLimit(p);
+  /* جدول قيم خط التشبع (ZAV) بيتحسب من Gs على طول، مش محتاج منحنى بروكتور */
+  try{ renderZavTable(p, num(getVal('gsValue'+p)), densityFactorOf(p)); }catch(e){}
 
   const canTable = document.getElementById('canTable'+p);
   const deterTable = document.getElementById('deterTable'+p);
@@ -2695,6 +2709,8 @@ function updateChart(points, p){
       zavPts.push({x:x, y:y});
     }
   }
+  /* جدول قيم خط التشبع بالأرقام — نفس معادلة الخط المرسوم: γd = γw / (w/100 + 1/Gs) */
+  try{ renderZavTable(p, Gs, df); }catch(e){}
 
   // D4718 corrected curve: apply the oversize-particle correction to EVERY point (not just the peak),
   // so the corrected curve can be plotted alongside the uncorrected (raw) curve for comparison.
@@ -2983,7 +2999,7 @@ function resetAll(p){
   document.getElementById('deterTable'+p).querySelectorAll('input.cell').forEach(i=>i.value='');
   document.getElementById('moldVol'+p).value = defaultVol;
   document.getElementById('moldEmptyWeight'+p).value = '';
-  document.getElementById('gsValue'+p).value = 2.70;
+  document.getElementById('gsValue'+p).value = '';
   document.getElementById('compactionMethod'+p).value = (p==='698') ? 'A' : 'C';
   document.getElementById('massUnit'+p).value = 'g';
   document.getElementById('densityUnit'+p).value = 'gcm3';
@@ -4662,6 +4678,109 @@ window.addEventListener('scroll', function(){
   btn.style.display = (window.scrollY > 300) ? 'block' : 'none';
 });
 
+/* ══════ الوزن النوعي Gs لخط التشبع (ZAV): بيتسحب أوتوماتيك من تبويب D854 ══════ */
+var _gsD854=NaN;
+function _gsCode(){ try{ var e=document.getElementById('sampleNo1557')||document.getElementById('sampleNo698'); return e?(''+(e.value||'')).trim():''; }catch(e){ return ''; } }
+function _gsManualMap(){
+  try{ var o=JSON.parse(localStorage.getItem('ql_proc_gs_manual')||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; }
+}
+function _gsIsManual(p){
+  var m=_gsManualMap(), code=_gsCode();
+  var rec=m[code]; return !!(rec && rec[p]);
+}
+function _gsSetManual(p,on){
+  var m=_gsManualMap(), code=_gsCode();
+  if(!m[code]) m[code]={};
+  if(on) m[code][p]=1; else delete m[code][p];
+  if(!Object.keys(m[code]).length) delete m[code];
+  try{ localStorage.setItem('ql_proc_gs_manual',JSON.stringify(m)); }catch(e){}
+}
+function renderZavTable(p, Gs, df){
+  var box=document.getElementById('zavBox'+p), tbl=document.getElementById('zavTable'+p);
+  if(!box||!tbl) return;
+  if(!(Gs&&Gs>0)){ box.style.display='none'; return; }
+  var unitEl=document.getElementById('densityUnit'+p);
+  var u=unitEl?unitEl.value:'gcm3';
+  var ulabel=(u==='kn')?'kN/m³':((u==='kgm3')?'kg/m³':'g/cm³');
+  var dec=(u==='gcm3')?3:1;
+  /* مدى نسب المية: من 2% لحد 30% أو آخر نقطة قياس، بخطوة مناسبة */
+  var pts=[];
+  try{
+    var wPts=[];
+    document.getElementById('deterTable'+p).querySelectorAll('input.cell').forEach(function(inp,idx){
+      if(idx%3===0){ var v=parseFloat(inp.value); if(isFinite(v)&&v>=0&&v<=100) wPts.push(v); }
+    });
+    pts=wPts;
+  }catch(e){}
+  var wMin=Math.max(1,Math.floor(Math.min.apply(null,[2].concat(pts))));
+  var wMax=Math.ceil(Math.max.apply(null,[24].concat(pts)));
+  var step=(wMax-wMin)>18?3:2;
+  var rows=[];
+  for(var w=wMin; w<=wMax+0.001; w+=step){
+    var gd=(1/((w/100)+(1/Gs)))*df;
+    rows.push([w, gd]);
+  }
+  var omc=NaN;
+  try{ var rb=document.getElementById('resultBox'+p); var m=rb?(rb.textContent||'').match(/الرطوبة المثلى[^0-9]*([0-9.]+)/):null; if(m) omc=parseFloat(m[1]); }catch(e){}
+  var head='<tr style="background:#1E3A8A;color:#fff">'+
+    '<th style="border:1px solid #cfe0f5;padding:5px 7px">نسبة المية w %</th>'+
+    '<th style="border:1px solid #cfe0f5;padding:5px 7px">الكثافة الجافة عند التشبع ('+ulabel+')</th>'+
+    '<th style="border:1px solid #cfe0f5;padding:5px 7px">Gs المستخدم</th></tr>';
+  var body=rows.map(function(r){
+    var hl=(isFinite(omc)&&Math.abs(r[0]-omc)<=(step/2));
+    return '<tr'+(hl?' style="background:#fff7e6;font-weight:700"':'')+'>'+
+      '<td style="border:1px solid #cfe0f5;padding:5px 7px;text-align:center">'+r[0].toFixed(1)+(hl?' (OMC)':'')+'</td>'+
+      '<td style="border:1px solid #cfe0f5;padding:5px 7px;text-align:center">'+r[1].toFixed(dec)+'</td>'+
+      '<td style="border:1px solid #cfe0f5;padding:5px 7px;text-align:center">'+Gs.toFixed(2)+'</td></tr>';
+  }).join('');
+  tbl.innerHTML='<thead>'+head+'</thead><tbody>'+body+'</tbody>';
+  box.style.display='block';
+}
+function onGsInput(p){
+  _gsSetManual(p,true);
+  renderGsNote(p);
+  try{ calcAll(p); }catch(e){}
+}
+function renderGsNote(p){
+  var el=document.getElementById('gsNote'+p); if(!el) return;
+  var inp=document.getElementById('gsValue'+p);
+  var v=inp?parseFloat(inp.value):NaN;
+  if(_gsIsManual(p)){
+    el.innerHTML='<b style="color:#1E3A8A">Gs = '+(isFinite(v)?v.toFixed(2):'—')+'</b> — قيمة يدوية'
+      +(isFinite(_gsD854)?'  <a href="#" onclick="gsPullBack(\''+p+'\');return false;" style="color:#1E3A8A;font-weight:700">↻ اسحب من D854 ('+_gsD854.toFixed(2)+')</a>':'');
+  }else if(isFinite(_gsD854)&&_gsD854>0){
+    el.innerHTML='<b style="color:#166b45">Gs = '+_gsD854.toFixed(2)+'</b> — مسحوبة أوتوماتيك من تبويب D854 (نفس كود العينة)  '
+      +'<a href="#" onclick="gsManualNow(\''+p+'\');return false;" style="color:#1E3A8A;font-weight:700">✍ أدخلها يدوي</a>';
+  }else{
+    el.innerHTML='خط التشبع (ZAV) محتاج Gs — احسب الوزن النوعي في تبويب D854 وبتتسحب لوحدها، أو اكتبها هنا.';
+  }
+}
+function gsManualNow(p){ _gsSetManual(p,true); renderGsNote(p); }
+function gsPullBack(p){
+  _gsSetManual(p,false);
+  if(isFinite(_gsD854)&&_gsD854>0){
+    var inp=document.getElementById('gsValue'+p);
+    if(inp){ inp.value=(Math.round(_gsD854*100)/100).toFixed(2); }
+    renderGsNote(p); try{ calcAll(p); }catch(e){}
+  }else{ renderGsNote(p); }
+}
+/* بتتنادى من المنصة الموحدة بقيمة Gs(20) من تبويب D854 */
+function setGsFromD854(gs, code){
+  var my=_gsCode();
+  if(code && my && (''+code).trim()!=='' && (''+code).trim()!==my){ return false; }
+  if(typeof gs!=='number'||!isFinite(gs)||gs<=0){ return false; }
+  _gsD854=gs;
+  var changed=false;
+  ['1557','698'].forEach(function(p){
+    if(_gsIsManual(p)){ renderGsNote(p); return; }
+    var inp=document.getElementById('gsValue'+p); if(!inp) return;
+    var nv=(Math.round(gs*100)/100).toFixed(2);
+    if(inp.value!==nv){ inp.value=nv; changed=true; }
+    renderGsNote(p);
+  });
+  return changed;
+}
+window.addEventListener('load',function(){ ['1557','698'].forEach(renderGsNote); });
 window.onload = function(){ calcAll('1557'); calcAll('698'); };
 </script>
 <script>

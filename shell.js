@@ -87,8 +87,8 @@ function applyToAll(quiet){
   updateMini();
   if(!quiet) flash('الكود وبيانات العينة اتكتبوا في التبويبات');
 }
-function onCode(){ ST.code=$('code').value.trim(); clearMarks(); applyToAll(); }
-function onMeta(){ clearMarks(); applyToAll(); }
+function onCode(){ ST.code=$('code').value.trim(); clearMarks(); applyToAll(); try{ renderFormPhoto(); }catch(e){} }
+function onMeta(){ clearMarks(); applyToAll(); try{ renderFormPhoto(); }catch(e){} }
 function onEnv(){ clearMarks(); applyToAll(); }
 /* بيستدعيه لينك «عدّل بيانات العينة» اللي جوه التبويبات: يفتح الشريط فوق ويركّز على كود العينة */
 function openSampleBar(){
@@ -828,6 +828,224 @@ function flash(msg){
 }
 
 /* ── بدء التشغيل ── */
+
+/* ══════════════════ صورة الفورمة الورقية مع كل عينة ══════════════════
+   الصورة بتتحفظ في IndexedDB (مش في السجل) عشان حجمها كبير، وفهرس صغير
+   في localStorage بيقول أي عينة عندها صورة. مفيش أي قراءة أوتوماتيك للأرقام. */
+const FORM_IDX='qlp_forms_idx_v1';
+const FORM_DB='qlp_forms_db', FORM_STORE='forms';
+function fIdx(){ try{ return JSON.parse(localStorage.getItem(FORM_IDX)||'{}'); }catch(e){ return {}; } }
+function fIdxSet(o){ try{ localStorage.setItem(FORM_IDX,JSON.stringify(o)); }catch(e){} }
+function fdbOpen(){
+  return new Promise(res=>{
+    try{
+      if(!window.indexedDB) return res(null);
+      const r=indexedDB.open(FORM_DB,1);
+      r.onupgradeneeded=()=>{ try{ r.result.createObjectStore(FORM_STORE); }catch(e){} };
+      r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); r.onblocked=()=>res(null);
+    }catch(e){ res(null); }
+  });
+}
+function fdbPut(code,rec){
+  return fdbOpen().then(db=>new Promise(res=>{
+    if(!db) return res(false);
+    try{ const t=db.transaction(FORM_STORE,'readwrite'); t.objectStore(FORM_STORE).put(rec,code);
+      t.oncomplete=()=>res(true); t.onerror=()=>res(false); t.onabort=()=>res(false);
+    }catch(e){ res(false); }
+  }));
+}
+function fdbGet(code){
+  return fdbOpen().then(db=>new Promise(res=>{
+    if(!db) return res(null);
+    try{ const q=db.transaction(FORM_STORE,'readonly').objectStore(FORM_STORE).get(code);
+      q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null);
+    }catch(e){ res(null); }
+  }));
+}
+function fdbDel(code){
+  return fdbOpen().then(db=>new Promise(res=>{
+    if(!db) return res(false);
+    try{ const t=db.transaction(FORM_STORE,'readwrite'); t.objectStore(FORM_STORE).delete(code);
+      t.oncomplete=()=>res(true); t.onerror=()=>res(false);
+    }catch(e){ res(false); }
+  }));
+}
+function compressPhoto(file,maxSide,q){
+  return new Promise(res=>{
+    try{
+      const url=URL.createObjectURL(file), img=new Image();
+      img.onload=()=>{
+        try{
+          let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+          const s=Math.min(1,maxSide/Math.max(w,h));
+          w=Math.round(w*s); h=Math.round(h*s);
+          const c=document.createElement('canvas'); c.width=w; c.height=h;
+          c.getContext('2d').drawImage(img,0,0,w,h);
+          const data=c.toDataURL('image/jpeg',q);
+          URL.revokeObjectURL(url);
+          res({data:data,w:w,h:h});
+        }catch(e){ URL.revokeObjectURL(url); res(null); }
+      };
+      img.onerror=()=>{ URL.revokeObjectURL(url); res(null); };
+      img.src=url;
+    }catch(e){ res(null); }
+  });
+}
+function pickFormPhoto(){
+  const code=($('code').value||'').trim();
+  if(!code){ flash('اكتب كود العينة الأول، وبعدها علّق صورة الفورمة'); return; }
+  $('formPhotoInput').value='';
+  $('formPhotoInput').click();
+}
+async function onFormPhotoPick(inp){
+  const f=inp.files&&inp.files[0]; if(!f) return;
+  const code=($('code').value||'').trim();
+  if(!code){ flash('اكتب كود العينة الأول'); return; }
+  flash('بضغط الصورة…');
+  const c=await compressPhoto(f,1700,0.72);
+  if(!c||!c.data){ flash('الصورة مش اتقريت — جرب صورة تانية'); return; }
+  const ok=await fdbPut(code,{code:code,data:c.data,w:c.w,h:c.h,ts:Date.now(),name:f.name||''});
+  if(!ok){ flash('المتصفح مش قادر يحفظ الصورة — جرّب صورة أصغر أو من متصفح تاني'); return; }
+  const idx=fIdx(); idx[code]={ts:Date.now(),name:f.name||'',w:c.w,h:c.h}; fIdxSet(idx);
+  renderFormPhoto(); renderLog();
+  flash('اتعلقت صورة الفورمة بالعينة '+code);
+}
+function renderFormPhoto(){
+  const st=$('formPhotoState'), v=$('formPhotoView'), d=$('formPhotoDel');
+  if(!st) return;
+  const code=($('code').value||'').trim();
+  const idx=fIdx();
+  if(code && idx[code]){
+    const t=new Date(idx[code].ts||Date.now());
+    const p=x=>String(x).padStart(2,'0');
+    st.innerHTML='<b style="color:#166b45">✔ فيه صورة للعينة '+esc(code)+'</b> — اتعلقت '+p(t.getDate())+'/'+p(t.getMonth()+1)+'/'+t.getFullYear();
+    if(v) v.style.display='inline'; if(d) d.style.display='inline';
+  }else{
+    st.textContent=code?'مفيش صورة للعينة '+code:'مفيش صورة للعينة دي';
+    if(v) v.style.display='none'; if(d) d.style.display='none';
+  }
+}
+function photoModal(title,html){
+  let m=$('qlPhotoModal');
+  if(!m){
+    m=document.createElement('div'); m.id='qlPhotoModal';
+    m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px';
+    m.onclick=function(ev){ if(ev.target===m) m.remove(); };
+    document.body.appendChild(m);
+  }
+  m.innerHTML='<div style="background:#fff;border-radius:12px;max-width:96vw;max-height:94vh;overflow:auto;padding:12px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">'+
+    '<b style="font-size:13px;color:#1E3A8A">'+esc(title)+'</b>'+
+    '<button onclick="document.getElementById(\'qlPhotoModal\').remove()" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">إغلاق</button>'+
+    '</div>'+html+'</div>';
+  return m;
+}
+async function viewFormPhoto(code){
+  const c=code||($('code').value||'').trim();
+  if(!c){ flash('مفيش كود عينة'); return; }
+  const rec=await fdbGet(c);
+  if(!rec||!rec.data){ flash('مفيش صورة محفوظة للعينة '+c); return; }
+  photoModal('صورة الفورمة الورقية — العينة '+c,'<img src="'+rec.data+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">');
+}
+async function delFormPhoto(code){
+  const c=code||($('code').value||'').trim();
+  if(!c) return;
+  if(!confirm('حذف صورة الفورمة للعينة '+c+'؟')) return;
+  await fdbDel(c);
+  const idx=fIdx(); delete idx[c]; fIdxSet(idx);
+  renderFormPhoto(); renderLog();
+  flash('اتحذفت صورة العينة '+c);
+}
+
+
+/* ══════════════════ إدخال أرقام أسرع جوه التبويبات ══════════════════
+   لوحة أرقام على الموبايل (inputmode)، Enter ينقلك للخانة اللي بعدها،
+   Alt+سهم فوق/تحت للتنقل، وتحقق فوري إن الرقم في المدى المتوقع. */
+function qlRangeOf(el){
+  var lab='';
+  try{
+    var lb=el.closest('label'); if(lb) lab=lb.textContent||'';
+    if(!lab){ var cell=el.closest('td,th,.row,.field,.item'); if(cell) lab=(cell.textContent||'').slice(0,140); }
+  }catch(e){}
+  var id=String(el.id||'');
+  if(/°|حرارة/.test(lab)||/^t$|temp|tt\d|tc$/.test(id)) return {lo:0,hi:70,what:'درجة الحرارة'};
+  if(/%/.test(lab)||/^(R|hum|wcp|subs1w|pct)$/.test(id)) return {lo:0,hi:100,what:'النسبة'};
+  if(/Gs|وزن نوعي/.test(lab)||/^gsValue|^g1$|^fgst|^fg20/.test(id)) return {lo:0.5,hi:5,what:'الوزن النوعي'};
+  if(/\(جم\)|\(g\)|وزن|كتلة/.test(lab)) return {lo:0,hi:100000,what:'الوزن'};
+  return null;
+}
+function qlValidate(el){
+  try{
+    if(!el||el.type==='hidden') return;
+    var v=parseFloat(el.value);
+    var msg='';
+    if(el.value!=='' && isFinite(v)){
+      var r=qlRangeOf(el);
+      if(r && (v<r.lo || v>r.hi)) msg='القيمة خارج المدى المتوقع ('+r.what+' من '+r.lo+' لـ '+r.hi+')';
+    }
+    var m=el.__qlMsg;
+    if(!m){
+      m=document.createElement('div'); m.className='qlf-msg';
+      m.style.cssText='font-size:10.5px;color:#b42318;margin-top:2px;line-height:1.4';
+      if(el.parentNode) el.parentNode.appendChild(m);
+      el.__qlMsg=m;
+    }
+    m.textContent=msg;
+    el.style.borderColor=msg?'#e11d48':(el.__qlOrigBorder||'');
+    el.style.background=msg?'#fff5f6':'';
+  }catch(e){}
+}
+function qlNextBtn(doc){
+  if(doc.getElementById('qlfNext')) return doc.getElementById('qlfNext');
+  var b=doc.createElement('button');
+  b.id='qlfNext'; b.type='button'; b.textContent='التالي ›';
+  b.style.cssText='position:fixed;bottom:14px;left:14px;z-index:99990;display:none;background:#1E3A8A;color:#fff;border:none;border-radius:999px;padding:11px 18px;font:inherit;font-size:13px;font-weight:700;box-shadow:0 6px 16px rgba(15,23,42,.3);cursor:pointer';
+  b.onclick=function(){
+    var nx=doc.__qlNext;
+    if(nx){ try{ nx.focus(); if(nx.select) nx.select(); nx.scrollIntoView({block:'center'}); }catch(e){} }
+  };
+  try{ doc.body.appendChild(b); }catch(e){}
+  try{ doc.defaultView.addEventListener('beforeprint',function(){ b.style.display='none'; }); }catch(e){}
+  return b;
+}
+function injectFastEntry(t,doc){
+  if(!doc||!doc.body) return 0;
+  var els=[];
+  try{
+    els=[].slice.call(doc.querySelectorAll('input,select')).filter(function(el){
+      var ty=String(el.type||'').toLowerCase();
+      if(ty==='hidden'||ty==='file'||ty==='checkbox'||ty==='radio'||ty==='button'||ty==='submit') return false;
+      if(el.disabled||el.readOnly) return false;
+      var box=el.getBoundingClientRect?el.getBoundingClientRect():{width:1};
+      return true;
+    });
+  }catch(e){ return 0; }
+  var btn=qlNextBtn(doc);
+  els.forEach(function(el,i){
+    if(el.__qlf) return; el.__qlf=1;
+    if(String(el.type||'').toLowerCase()==='number') el.setAttribute('inputmode','decimal');
+    if(el.tagName==='SELECT') el.setAttribute('inputmode','none');
+    el.addEventListener('focus',function(){
+      doc.__qlNext=els[i+1]||null;
+      btn.textContent=(i+1<els.length)?('التالي › ('+(i+1)+'/'+els.length+')'):'آخر خانة';
+      btn.style.display='block';
+    });
+    el.addEventListener('blur',function(){ setTimeout(function(){ try{ if(!doc.activeElement||doc.activeElement===doc.body) btn.style.display='none'; }catch(e){} },120); });
+    el.addEventListener('keydown',function(ev){
+      var toNext=null;
+      if(ev.key==='Enter'&&!ev.shiftKey) toNext=els[i+1]||null;
+      else if(ev.key==='Enter'&&ev.shiftKey) toNext=els[i-1]||null;
+      else if(ev.altKey&&ev.key==='ArrowDown') toNext=els[i+1]||null;
+      else if(ev.altKey&&ev.key==='ArrowUp') toNext=els[i-1]||null;
+      if(toNext){ ev.preventDefault(); try{ toNext.focus(); if(toNext.select) toNext.select(); toNext.scrollIntoView({block:'center'}); }catch(e){} }
+    });
+    el.addEventListener('input',function(){ qlValidate(el); });
+    el.addEventListener('change',function(){ qlValidate(el); });
+    el.addEventListener('blur',function(){ qlValidate(el); });
+  });
+  return els.length;
+}
+
 /* ══════════════════ سجل العينات ══════════════════ */
 const LOG_KEY='qlp_log_v1';
 
@@ -1104,9 +1322,24 @@ function pushOversizeToD854(){
       }
       if(typeof w.setOversizeG1==='function') w.setOversizeG1(isFinite(g1)?g1:null, ST.code||'');
     }catch(e){}
+    /* الوزن النوعي Gs(20) من D854 → خط التشبع (ZAV) في تبويب البروكتور */
+    try{
+      const df=docOf('d854'); let gs=NaN;
+      if(df){
+        const a=df.getElementById('rGf'), b=df.getElementById('rG');
+        const va=a?numOf(a.textContent):NaN, vb=b?numOf(b.textContent):NaN;
+        gs=(isFinite(va)&&va>0)?va:((isFinite(vb)&&vb>0)?vb:NaN);
+      }
+      const pw=$('f-proctor').contentWindow;
+      if(pw&&typeof pw.setGsFromD854==='function'){
+        const ch=pw.setGsFromD854(isFinite(gs)?gs:null, ST.code||'');
+        if(ch){ try{ pw.calcAll('1557'); pw.calcAll('698'); }catch(e){} }
+      }
+    }catch(e){}
   }catch(e){}
 }
 function recalcAll(){
+  try{ pushOversizeToD854(); }catch(e){}
   try{ const w=$('f-gradation').contentWindow;
     ['calculate','s1_calculate','ss_calculate'].forEach(fn=>{ try{ if(typeof w[fn]==='function') w[fn](); }catch(e){} });
   }catch(e){}
@@ -1124,6 +1357,8 @@ function recalcAll(){
       if(w && typeof w.fillReport==='function') w.fillReport();
     }catch(e){}
   });
+  /* بعد ما D854 يحسب، نمرر Gs الجديد للبروكتور تاني عشان خط التشبع يرسم بالأرقام الأخيرة */
+  try{ pushOversizeToD854(); }catch(e){}
 }
 function readClassification(){
   try{
@@ -1244,6 +1479,7 @@ function saveCurrentSample(){
       testDate: ST.testDate||'', tech: ST.tech||'', consultant: ST.consultant||'',
       show: Object.assign({},ST.show||{}),
       t: currentStatus(),
+      photo: fIdx()[code]?1:0,
       req: {g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c},
       f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor')),
           sg:pack(diffForm('d854')), ca:pack(diffForm('c127'))},
@@ -1322,12 +1558,20 @@ function deleteSample(id){
   if(!s) return;
   if(!confirm('حذف العينة '+s.code+' نهائياً؟')) return;
   const w=logWrite(arr.filter(x=>x.id!==id));
-  renderLog();
+  if(fIdx()[s.code]){ try{ fdbDel(s.code); const ix=fIdx(); delete ix[s.code]; fIdxSet(ix); }catch(e){} }
+  renderLog(); try{ renderFormPhoto(); }catch(e){}
   flash(w.disk?('اتحذفت العينة '+s.code):('اتحذفت من السجل الحالي — المتصفح رافض يخزن التعديل'));
 }
-function exportLog(){
+async function exportLog(){
   const arr=logRead();
   if(!arr.length){ flash('مفيش عينات للتصدير'); return; }
+  /* صور الفورمة بتتحط جوه ملف التصدير نفسه (base64) لو موجودة */
+  const idx=fIdx(); let withPhoto=0;
+  for(const it of arr){
+    if(it && it.code && idx[it.code]){
+      try{ const rec=await fdbGet(it.code); if(rec&&rec.data){ it._photo=rec.data; withPhoto++; } }catch(e){}
+    }
+  }
   const blob=new Blob([JSON.stringify({app:'quick-lab',version:1,exportedAt:new Date().toISOString(),items:arr},null,1)],{type:'application/json'});
   const a=document.createElement('a');
   const d=new Date(), pad=x=>String(x).padStart(2,'0');
@@ -1335,7 +1579,7 @@ function exportLog(){
   a.download='سجل-العينات-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  flash('تم تصدير '+arr.length+' عينة');
+  flash('تم تصدير '+arr.length+' عينة'+(withPhoto?(' — منها '+withPhoto+' بصورة فورمة'):''));
 }
 function importLog(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
@@ -1349,12 +1593,19 @@ function importLog(inp){
     let added=0, upd=0;
     items.forEach(it=>{
       if(!it||!it.code) return;
+      if(it._photo){
+        try{
+          fdbPut(it.code,{code:it.code,data:it._photo,ts:Date.now(),name:'من ملف التصدير'});
+          const ix=fIdx(); ix[it.code]={ts:Date.now(),name:'من ملف التصدير'}; fIdxSet(ix);
+        }catch(e){}
+        delete it._photo;
+      }
       const i=arr.findIndex(x=>x.code===it.code);
       if(i>=0){ arr[i]=Object.assign({},it,{id:arr[i].id}); upd++; }
       else { arr.push(Object.assign({},it,{id:it.id||('s'+Date.now()+Math.random().toString(36).slice(2,6))})); added++; }
     });
     const w=logWrite(arr);
-    if(w.disk){ renderLog(); flash('استيراد: '+added+' جديدة و '+upd+' محدّثة'); }
+    if(w.disk){ renderLog(); try{ renderFormPhoto(); }catch(e){} flash('استيراد: '+added+' جديدة و '+upd+' محدّثة'); }
     else { renderLog(); flash('استيراد: '+added+' جديدة و '+upd+' محدّثة — بس المتصفح رافض يخزنها على الجهاز'); }
     inp.value='';
   };
@@ -1417,7 +1668,8 @@ function renderLog(){
       '<td data-l="التصنيف">'+stPill(t.c)+'</td>'+
       '<td data-l="الكثافة النوعية">'+stPill(t.s)+'</td>'+
       '<td data-l="الركام الخشن">'+stPill(t.x)+'</td>'+
-      '<td class="racts"><button class="btn primary" onclick="editSample(\''+s.id+'\')">تعديل</button>'+
+      '<td class="racts">'+(fIdx()[s.code]?'<button class="btn" title="صورة الفورمة الورقية" onclick="viewFormPhoto(\''+esc(s.code)+'\')">📷</button>':'')+
+        '<button class="btn primary" onclick="editSample(\''+s.id+'\')">تعديل</button>'+
         '<button class="btn" onclick="openSample(\''+s.id+'\')">فتح</button>'+
         '<button class="btn" onclick="duplicateSample(\''+s.id+'\')">نسخة</button>'+
         '<button class="btn danger" onclick="deleteSample(\''+s.id+'\')">حذف</button></td>'+
@@ -1500,6 +1752,7 @@ function wireInnerSave(t,doc){
   const isMobile=window.matchMedia('(max-width:640px)').matches;
   toggleBar(isMobile ? (barPref==='0'?false:true) : (barPref==='1'));
   updateMini();
+  try{ renderFormPhoto(); }catch(e){}
   try{ logBoot(); }catch(e){ renderLog(); }
   try{ qlStatus(); }catch(e){}
   const h=(location.hash||'').replace('#','');
@@ -1519,6 +1772,7 @@ function wireInnerSave(t,doc){
       try{ hideInnerLogs(idToTab[id], f.contentDocument); }catch(e){}
       try{ wireInnerSave(idToTab[id], f.contentDocument); }catch(e){}
       try{ wireMarks(f.contentDocument); }catch(e){}
+      try{ injectFastEntry(idToTab[id], f.contentDocument); }catch(e){}
       if(ST.code||ST.project||ST.client||ST.date) setTimeout(applyToAll,200);
       left--;
       if(left===0) setTimeout(refreshResults,400);
@@ -1528,6 +1782,7 @@ function wireInnerSave(t,doc){
      فبنعيد الربط كل ثانية لحد ما التحميل يخلص (أقصى حاجة 40 ثانية) */
   let wireTries=0;
   const wireTimer=setInterval(()=>{
+    ['gradation','atterberg','proctor','d854','c127'].forEach(t=>{ try{ injectFastEntry(t,docOf(t)); }catch(e){} });
     ['gradation','atterberg','proctor'].forEach(t=>{ try{ wireInnerSave(t,docOf(t)); }catch(e){} });
     try{ wireProcMethods(docOf('proctor')); }catch(e){}
     if(++wireTries>=40) clearInterval(wireTimer);
