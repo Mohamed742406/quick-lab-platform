@@ -1505,7 +1505,11 @@ function rptPrevOpen(doc){
   var m=document.getElementById('rptPrevModal'); if(!m) return false;
   var f=document.getElementById('rptPrevFrame'); if(!f) return false;
   try{ window.__rptDoc=doc; }catch(e){}
-  f.srcdoc=doc; m.classList.add('on');
+  /* المعاينة بس: بنكبّر المستند لعرض المودال عشان تبان الصفحة بعرضها الكامل،
+     والطباعة بتاخد __rptDoc الأصلي من غير التكبير ده */
+  var sep='<style>.pgcover,.pgwrap{margin-bottom:16px!important;box-shadow:0 2px 9px rgba(15,23,42,.30)}</style>';
+  var zs=sep+'<scr'+'ipt>(function(){function f(){try{var w=document.documentElement.clientWidth||0;if(!w||!document.body)return;var z=Math.min(2.4,Math.max(.35,w/'+PAGE_W+'));document.body.style.zoom=z.toFixed(4);}catch(e){}}f();window.addEventListener("resize",f);setTimeout(f,300);})();</scr'+'ipt>';
+  f.srcdoc=doc.replace('</body>', zs+'</body>'); m.classList.add('on');
   var msg=document.getElementById('rptPrevMsg'); if(msg) msg.textContent='';
   return true;
 }
@@ -1766,16 +1770,29 @@ function _measureH(html,W){
 }
 /* صفحة A4 واحدة بهامش 8مم = 1062px؛ بنسيب فرق أمان عشان مفيش صفحة تانية تطلع فاضية */
 var PAGE_H=1040;
-function lhBlock(kind,capPct){
+/* عرض المحتوى في صفحة A4 بعد هامش 8مم = 194مم ≈ 733px. قبل كده كان 718 ثابت،
+   فكان المحتوى بيقعد في نص الصفحة ويسيب فراغ أبيض يمين وشمال. */
+var PAGE_W=733;
+/* الكليشيه: صورة الهيدر بعرض الصفحة كامل وبنسبها الأصلية، والفوتر كذلك.
+   بنحسب ارتفاعهم الفعلي ونسيب الباقي للمحتوى — مفيش قص ومفيش تعارف فوق بعض. */
+function lhBlock(kind,scale){
   var o=lhRead(); var im=o&&o[kind];
-  if(!im||!im.src) return {html:'',h:0};
-  var H=Math.round(718*(im.h/im.w));
-  var cap=Math.round(1063*capPct), sc=H>cap?(cap/H):1;
-  var W=Math.round(718*sc);
-  return {html:'<div class="lh" style="width:'+W+'px;margin:0 auto"><img src="'+im.src+'" alt=""></div>',h:Math.round(H*sc)};
+  if(!im||!im.src||!im.w||!im.h) return {html:'',h:0};
+  var s=scale||1;
+  var W=Math.round(PAGE_W*s);
+  var H=Math.round(W*(im.h/im.w));
+  return {html:'<div class="lh" style="width:'+W+'px;margin:0 auto"><img src="'+im.src+'" alt=""></div>',h:H};
 }
-function lhHead(){ return lhBlock('h',0.20); }
-function lhFoot(){ return lhBlock('f',0.16); }
+/* لو الهيدر+الفوتر واخدين أكتر من نص الصفحة (كليشيه بصفحة كاملة مثلاً) بنصغّرهم
+   سوا بنفس النسبة عشان يفضل للمحتوى مساحة معقولة */
+function lhSet(){
+  var h=lhBlock('h'), f=lhBlock('f');
+  var tot=h.h+f.h, max=Math.round(PAGE_H*0.50);
+  if(tot>max&&tot>0){ var k=max/tot; h=lhBlock('h',k); f=lhBlock('f',k); }
+  return {h:h,f:f};
+}
+function lhHead(){ return lhBlock('h'); }
+function lhFoot(){ return lhBlock('f'); }
 /* شبكة أمان جوه مستند التقرير: بتشتغل لحظة الطباعة، فلو أي صفحة زادت عن طول A4
    (خط مختلف، صورة، متصفح مختلف) بتصغر المحتوى بدل ما تطلع صفحة زيادة فاضية. */
 var FIT_SCRIPT='<scr'+'ipt>(function(){'
@@ -1789,27 +1806,27 @@ var FIT_SCRIPT='<scr'+'ipt>(function(){'
 function _fitReport(t,avail,opts){
   avail=Math.max(300,avail);
   var W0=RPT_W[t]||794, Wmin=Math.round(W0*0.74);
-  function rend(W,H){ return H*718/W; }
+  function rend(W,H){ return H*PAGE_W/W; }
   var isP=(t==='proctor');
   var r0=platReport(t,W0,isP?{chartH:340}:opts); if(!r0) return Promise.resolve(null);
   return _measureH(r0.html,W0).then(function(H0){
     if(isP){
       /* تقرير البروكتور قصير أو طويل حسب خانة الرسم، فبنظبط ارتفاع الرسمة
          عشان التقرير يملا الصفحة بنفس عرض باقي التقارير */
-      var target=Math.round(avail*W0/718);
+      var target=Math.round(avail*W0/PAGE_W);
       var ch=Math.max(150,Math.min(560,Math.round(340+(target-H0))));
       if(Math.abs(ch-340)>6){
         var r1=platReport(t,W0,{chartH:ch});
         return _measureH(r1.html,W0).then(function(H1){
-          return {r:r1,W:W0,H:H1,S:Math.min(718/W0,avail/H1)};
+          return {r:r1,W:W0,H:H1,S:Math.min(PAGE_W/W0,avail/H1)};
         });
       }
-      return {r:r0,W:W0,H:H0,S:Math.min(718/W0,avail/H0)};
+      return {r:r0,W:W0,H:H0,S:Math.min(PAGE_W/W0,avail/H0)};
     }
-    if(rend(W0,H0)>=avail-4) return {r:r0,W:W0,H:H0,S:Math.min(718/W0,avail/H0)};
+    if(rend(W0,H0)>=avail-4) return {r:r0,W:W0,H:H0,S:Math.min(PAGE_W/W0,avail/H0)};
     var rMin=platReport(t,Wmin,opts);
     return _measureH(rMin.html,Wmin).then(function(Hmin){
-      if(rend(Wmin,Hmin)<=avail+2) return {r:rMin,W:Wmin,H:Hmin,S:Math.min(718/Wmin,avail/Hmin)};
+      if(rend(Wmin,Hmin)<=avail+2) return {r:rMin,W:Wmin,H:Hmin,S:Math.min(PAGE_W/Wmin,avail/Hmin)};
       var lo=Wmin, hi=W0, best=null;
       function step(){
         if(hi-lo<8) return Promise.resolve(best);
@@ -1822,14 +1839,14 @@ function _fitReport(t,avail,opts){
       }
       return step().then(function(b){
         if(!b) b={r:rMin,W:Wmin,H:Hmin};
-        return {r:b.r,W:b.W,H:b.H,S:Math.min(718/b.W, avail/b.H)};
+        return {r:b.r,W:b.W,H:b.H,S:Math.min(PAGE_W/b.W, avail/b.H)};
       });
     });
   });
 }
 function rptFull(t,title,no){
   var cap='<div class="pgcap"><b>Report '+title.n+' — '+title.t+'</b><span>'+title.c+'</span></div>';
-  var lh=lhHead(), ft=lhFoot();
+  var lhF=lhSet(), lh=lhF.h, ft=lhF.f;
   /* 24 (شريط اسم التقرير) + 24 (فرق الأمان تحت المحتوى) + 18 (رقم الصفحة) */
   var avail=PAGE_H-24-lh.h-ft.h-24-18;
   var opts=null;
@@ -1837,7 +1854,7 @@ function rptFull(t,title,no){
     if(!f) return '<section class="pgwrap">'+cap+lh.html+'<div class="rp-miss">Report not ready — run the calculation in the tab first.</div><div class="pgfoot">'+ft.html+'</div><div class="pgno">'+no+'</div></section>';
     var r=f.r, H=f.H+24, S=f.S, H2=Math.ceil(H*S);
     try{ (window.__FIT=window.__FIT||[]).push([t,f.W,f.H,Math.round(S*1000)/1000,H2,Math.round(r.w*S)]); }catch(e){}
-    return '<section class="pgwrap">'+cap+lh.html
+    return '<section class="pgwrap">'+lh.html+cap
       +'<div class="pgsc" style="height:'+H2+'px;width:'+Math.round(r.w*S)+'px"><iframe class="pgf" style="width:'+r.w+'px;height:'+H+'px;transform:scale('+S+');transform-origin:top right" srcdoc="'+_esc(r.html)+'"></iframe></div>'
       +'<div class="pgfoot">'+ft.html+'</div>'
       +'<div class="pgno">'+no+'</div></section>';
@@ -2081,10 +2098,10 @@ function _buildCombinedReport(){
           +(b.note?('<div class="cov-note">'+b.note+'</div>'):'')+'</div>';
       }).join('')
     +'</div>';
-  var lhc=lhHead(), ftc=lhFoot();
+  var lhC=lhSet(), lhc=lhC.h, ftc=lhC.f;
   var cover='<section class="pgcover" style="height:'+PAGE_H+'px">'
-    +'<div class="cov-top"><h1>Soil Tests Report</h1><p>Combined report — '+sel.length+' tests in '+N+' pages</p></div>'
     +lhc.html
+    +'<div class="cov-top"><h1>Soil Tests Report</h1><p>Combined report — '+sel.length+' tests in '+N+' pages</p></div>'
     +'<div class="cov-body">'
     +'<table class="rp-meta"><tbody>'
     + meta.map(function(m){ return '<tr><th>'+m[0]+'</th><td>'+m[1]+'</td></tr>'; }).join('')
@@ -2123,7 +2140,7 @@ function _buildCombinedReport(){
     +'<style>'
     +'@page{size:A4;margin:8mm 8mm 8mm}'
     +'*{box-sizing:border-box}'
-    +'body{margin:0;font-family:Cairo,system-ui,sans-serif;color:#1f2937;font-size:11px;line-height:1.6;background:#fff}'
+    +'body{margin:0 auto;width:100%;max-width:'+PAGE_W+'px;font-family:Cairo,system-ui,sans-serif;color:#1f2937;font-size:11px;line-height:1.6;background:#fff}'
     +'.pgcover{page-break-after:always;display:flex;flex-direction:column;height:'+PAGE_H+'px;overflow:hidden}'+'.cov-body{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:0}'
     +'.cov-top{border-bottom:3px solid #1E3A8A;padding-bottom:10px;margin-bottom:14px}'
     +'.cov-top h1{font-size:27px;margin:0;color:#111827}'
