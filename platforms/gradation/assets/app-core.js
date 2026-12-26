@@ -224,7 +224,7 @@ function calculate(){
   _trimLeading100(rows, r=>Math.min((1-r.cmr/S_Md)*100,100), _trimOn('chkTrim_d')).forEach(r=>{
     const pp=Math.min((1-r.cmr/S_Md)*100, 100); /* passing % cannot exceed 100% */
     const tr=document.createElement('tr');
-    const cls=(r.type==='fine'||r.type==='ss1mid')?'td-calc':r.type==='sep1'?'td-sep':'td-pass';
+    const cls=(r.type==='fine'||r.type==='ss1mid')?'td-calc':(r.type==='sep1'||r.type==='sep2')?'td-sep':'td-pass';
     tr.innerHTML=`<td><b>${r.lbl}</b></td><td>${r.mm}</td><td class="td-input">${fmt(r.cmr)}</td><td class="${cls}" data-mm="${r.mm}">${fmtPct(pp)}</td><td>${fmtPct(pp)}</td><td style="font-size:10px;color:#666;text-align:right">${labels[r.type]}</td>`;
     body.appendChild(tr);
     if(!isNaN(pp)&&isFinite(pp)) _gradData.push({mm:r.mm,pass:pp});
@@ -2352,6 +2352,10 @@ function ss_reset(){
 /* ═══ Init ═══ */
 window.onload=()=>{
   switchMainTab('project');
+  /* مناخل الفصل: العلامات والعناوين تتضبط من القيم المختارة فور فتح الصفحة
+     (مش بس لما المستخدم يغيّر القائمة) */
+  try { if (typeof d2_onSepChange==='function') d2_onSepChange(); } catch(e) {}
+  try { if (typeof s1_onSepChange==='function') s1_onSepChange(); } catch(e) {}
   /* Defer calculate until after Plotly has a chance to load */
   setTimeout(()=>{ calculate(); }, 200);
 };
