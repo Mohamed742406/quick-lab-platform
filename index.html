@@ -26,8 +26,8 @@
     <div class="fld"><label>اسم الفني</label><input id="techName" placeholder="اسم القائم بالاختبار" oninput="onMeta()"></div>
     <div class="fld"><label>مكتب الاستشاري</label><input id="consultant" placeholder="اسم مكتب الاستشاري" oninput="onMeta()"></div>
     <!-- صورة الفورمة بقت جوه كل تبويب لوحده (شريط/شيت جوه التبويب) — الانبتين بس محتاجين يفضلوا موجودين -->
-    <input type="file" id="formPhotoCam" accept="image/*" capture="environment" style="display:none" onchange="onFormPhotoPick(this)">
-    <input type="file" id="formPhotoFile" accept="image/*" style="display:none" onchange="onFormPhotoPick(this)">
+    <input type="file" id="formPhotoCam" accept="image/*" capture="environment" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none" onchange="onFormPhotoPick(this)">
+    <input type="file" id="formPhotoFile" accept="image/*" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none" onchange="onFormPhotoPick(this)">
 </div>
     <div class="reqs" id="showInBar" title="اختار التبويبات اللي بيانات المشروع والكود والظروف البيئية تظهر فيها">
       <span class="rqh">تظهر في:</span>
