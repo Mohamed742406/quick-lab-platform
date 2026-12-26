@@ -920,6 +920,7 @@ async function saveFormPhoto(dataUrl,code,tab,w,h,name){
   const ok=await fdbPut(key,{code:code,tab:tab,key:key,data:dataUrl,w:w,h:h,ts:Date.now(),name:name||''});
   if(!ok){ flash('المتصفح مش قادر يحفظ الصورة — جرّب صورة أصغر أو من متصفح تاني'); return false; }
   const idx=fIdx(); idx[key]={ts:Date.now(),name:name||'',w:w,h:h,tab:tab}; fIdxSet(idx);
+  setPhotoDockState('open');
   renderFormPhoto(); renderLog(); try{ renderPhotoDock(); }catch(e){}
   flash('اتعلقت صورة فورمة '+(FORM_TABNAME[tab]||'')+' بالعينة '+code);
   return true;
@@ -941,6 +942,13 @@ function photoCode(){
 /* شريط صورة الفورمة الورقية جوه تبويب الإدخال نفسه (مش عائم) */
 function photoBarHTML(code,tab,tabName,src,legacy){
   const B=(on,ghost)=>'background:'+(ghost?'#fff':'#1E3A8A')+';color:'+(ghost?'#1E3A8A':'#fff')+';border:1px solid '+(ghost?'#c9d6ea':'#1E3A8A')+';border-radius:8px;padding:9px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer';
+  if(src) return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'+
+      '<b style="font-size:12.5px;color:#1E3A8A">📷 صورة الفورمة الورقية — '+esc(tabName||'')+'</b>'+
+      '<span style="background:#fff;border:1px solid #c9d6ea;border-radius:999px;padding:2px 9px;font-size:11px;color:#1E3A8A;font-weight:700">'+esc(code)+(legacy?' · صورة قديمة':'')+'</span>'+
+    '</div><div style="display:flex;align-items:center;gap:8px;margin-top:6px">'+
+      '<img src="'+src+'" alt="" onclick="viewFormPhoto(\''+esc(code)+'\',\''+tab+'\')" style="max-height:58px;max-width:52px;border:1px solid #cfdcee;border-radius:5px;cursor:pointer;display:block">'+
+      '<button type="button" onclick="viewFormPhoto(\''+esc(code)+'\',\''+tab+'\')" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">عرض الصورة المثبتة</button>'+
+      '<button type="button" onclick="delFormPhoto(\''+esc(code)+'\',\''+tab+'\')" style="background:#fff;color:#b42318;border:1px solid #f3c2c2;border-radius:8px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">حذف</button></div>';
   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'+
       '<b style="font-size:12.5px;color:#1E3A8A">📷 صورة الفورمة الورقية — '+esc(tabName||'')+'</b>'+
       (code?'<span style="background:#fff;border:1px solid #c9d6ea;border-radius:999px;padding:2px 9px;font-size:11px;color:#1E3A8A;font-weight:700">'+esc(code)+(legacy?' · صورة قديمة':'')+'</span>':'')+
@@ -949,13 +957,7 @@ function photoBarHTML(code,tab,tabName,src,legacy){
     '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'+
       '<button type="button" onclick="pickPhotoCamera()" style="flex:1;min-width:140px;'+B(1,0)+'">📷 صوّر بالكاميرا</button>'+
       '<button type="button" onclick="pickPhotoFile()" style="flex:1;min-width:140px;'+B(0,1)+'">🖼️ ارفع صورة من الجهاز</button>'+
-    '</div>'+
-    (src?'<div style="display:flex;gap:10px;align-items:center;margin-top:10px">'+
-      '<img src="'+src+'" alt="" onclick="viewFormPhoto(\''+esc(code)+'\',\''+tab+'\')" style="max-height:96px;max-width:46%;border:1px solid #cfdcee;border-radius:6px;cursor:zoom-in;display:block">'+
-      '<div style="display:flex;flex-direction:column;gap:6px">'+
-        '<button type="button" onclick="viewFormPhoto(\''+esc(code)+'\',\''+tab+'\')" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">تكبير الصورة</button>'+
-        '<button type="button" onclick="delFormPhoto(\''+esc(code)+'\',\''+tab+'\')" style="background:#fff;color:#b42318;border:1px solid #f3c2c2;border-radius:8px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">حذف</button>'+
-      '</div></div>':'');
+    '</div>';
 }
 /* اختيارين واضحين: تصوير بالكاميرا، أو صورة محفوظة على الجهاز */
 function photoSourceSheet(){
@@ -1092,9 +1094,9 @@ async function viewFormPhoto(code,tab){
     flash('مفيش صورة محفوظة'+(t&&t!=='*'?(' لاختبار '+(FORM_TABNAME[t]||'')):'')+' — العينة '+c);
     return;
   }
-  const tn=ph.legacy?'':(FORM_TABNAME[t]||'');
-  photoModal('صورة الفورمة الورقية'+(tn?(' — '+tn):'')+' — العينة '+c+(ph.legacy?' (صورة قديمة)':''),
-    '<img src="'+ph.rec.data+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">');
+  const tn=FORM_TABNAME[t]||'';
+  setPhotoDockState('open');
+  try{ renderPhotoDock(); }catch(e){}
 }
 async function delFormPhoto(code,tab){
   const c=code||($('code').value||'').trim();
@@ -1200,90 +1202,172 @@ function injectFastEntry(t,doc){
 }
 
 
-/* ══════════════════ صورة الفورمة جنب خانات الإدخال ══════════════════
-   كمبيوتر: لوحة ثابتة على جنب التبويب فيها الصورة (تكبر بالضغط عليها).
-   موبايل: زرار عائم يفتح الصورة فوق الشاشة. ولو مفيش صورة: زرار «صوّر / ارفع». */
+/* ══════════════════ لوحة صورة الفورمة الثابتة جنب الإدخال ══════════════════
+   تفضل ثابتة مع سكرول الصفحة. على الكمبيوتر جنب التبويب، وعلى الموبايل
+   شريط قصير مثبت أسفل الشاشة. مكانها ومقاسها محفوظان للجلسة الحالية فقط. */
 const PHOTO_DOCK_KEY='ql_photo_dock';
-function photoDockState(){ try{ return localStorage.getItem(PHOTO_DOCK_KEY)||'open'; }catch(e){ return 'open'; } }
-function setPhotoDockState(v){ try{ localStorage.setItem(PHOTO_DOCK_KEY,v); }catch(e){} }
-function togglePhotoSheet(){
-  window.__photoSheetOpen=!(window.__photoSheetOpen===true);
-  try{ renderPhotoDock(); }catch(e){}
-  try{ if(window.__photoSheetOpen){ const s=$('photoSheet'); if(s) s.scrollIntoView({block:'end'}); } }catch(e){}
+const PHOTO_GEOM_KEY='ql_photo_dock_geom_v2';
+function photoDockState(){
+  try{ return sessionStorage.getItem(PHOTO_DOCK_KEY)||localStorage.getItem(PHOTO_DOCK_KEY)||'open'; }
+  catch(e){ return 'open'; }
 }
-function hidePhotoDock(){ const d=$('photoDock'), f=$('photoFab'), sh=$('photoSheet'), br=$('photoBar'); if(d) d.style.display='none'; if(f) f.style.display='none'; if(sh) sh.style.display='none'; if(br) br.style.display='none'; try{ document.body.classList.remove('photo-dock'); }catch(e){} }
+function setPhotoDockState(v){
+  try{ sessionStorage.setItem(PHOTO_DOCK_KEY,v); }catch(e){}
+}
+function photoDockGeomKey(mobile){ return PHOTO_GEOM_KEY+(mobile?'_mobile':'_desktop'); }
+function photoDockGeom(mobile){
+  if(!window.__photoDockGeom) window.__photoDockGeom={};
+  const key=mobile?'mobile':'desktop';
+  if(window.__photoDockGeom[key]) return window.__photoDockGeom[key];
+  let saved=null;
+  try{ saved=JSON.parse(sessionStorage.getItem(photoDockGeomKey(mobile))||'null'); }catch(e){}
+  const w=window.innerWidth||1024, h=window.innerHeight||768;
+  const g=saved&&typeof saved==='object'?saved:(mobile?
+    {left:8,top:Math.max(8,h-Math.round(h*.30)-10),width:Math.max(280,w-16),height:Math.round(h*.30),expanded:false}:
+    {left:12,top:180,width:Math.min(560,Math.max(340,Math.round(w*.42))),height:Math.round(h*.72),expanded:false});
+  if(typeof g.expanded!=='boolean') g.expanded=false;
+  window.__photoDockGeom[key]=g;
+  return g;
+}
+function photoDockSaveGeom(mobile,g){
+  try{ sessionStorage.setItem(photoDockGeomKey(mobile),JSON.stringify(g)); }catch(e){}
+}
+function photoDockClamp(g,mobile){
+  const w=window.innerWidth||1024, h=window.innerHeight||768;
+  g.width=Math.max(mobile?260:320,Math.min(Number(g.width)||340,w-16));
+  g.height=Math.max(mobile?190:240,Math.min(Number(g.height)||300,h-16));
+  g.left=Math.max(8,Math.min(Number(g.left)||8,w-g.width-8));
+  g.top=Math.max(8,Math.min(Number(g.top)||8,h-g.height-8));
+  return g;
+}
+function applyPhotoDockGeom(dock,mobile){
+  const g=photoDockClamp(photoDockGeom(mobile),mobile);
+  dock.style.left=g.left+'px'; dock.style.top=g.top+'px';
+  dock.style.right='auto'; dock.style.bottom='auto';
+  dock.style.width=g.width+'px'; dock.style.height=g.height+'px';
+  dock.style.resize='both';
+  if(!mobile) document.body.style.setProperty('--photo-dock-width',(g.width+20)+'px');
+  photoDockSaveGeom(mobile,g);
+}
+function photoDockResizeWatch(dock){
+  if(!dock.__photoSaveBound){
+    const save=function(){
+      if(dock.style.display==='none'||!dock.querySelector('[data-photo-image]')) return;
+      const mobile=window.matchMedia('(max-width:980px)').matches,g=photoDockGeom(mobile),r=dock.getBoundingClientRect();
+      g.left=Math.round(r.left);g.top=Math.round(r.top);g.width=Math.round(r.width);g.height=Math.round(r.height);
+      photoDockClamp(g,mobile);photoDockSaveGeom(mobile,g);
+      if(!mobile) document.body.style.setProperty('--photo-dock-width',(g.width+20)+'px');
+    };
+    dock.addEventListener('pointerup',save);dock.addEventListener('mouseup',save);dock.addEventListener('touchend',save);
+    dock.__photoSaveBound=true;
+  }
+  if(!window.ResizeObserver||dock.__photoResizeObserver) return;
+  dock.__photoResizeObserver=new ResizeObserver(function(){
+    if(dock.style.display==='none'||!dock.querySelector('[data-photo-image]')) return;
+    const mobile=window.matchMedia('(max-width:980px)').matches,g=photoDockGeom(mobile),r=dock.getBoundingClientRect();
+    g.left=Math.round(r.left);g.top=Math.round(r.top);g.width=Math.round(r.width);g.height=Math.round(r.height);
+    photoDockClamp(g,mobile);photoDockSaveGeom(mobile,g);
+    if(!mobile) document.body.style.setProperty('--photo-dock-width',(g.width+20)+'px');
+  });
+  dock.__photoResizeObserver.observe(dock);
+}
+function photoDockBindResize(dock,mobile){
+  const grip=dock.querySelector('[data-photo-resize]');if(!grip)return;
+  grip.onpointerdown=function(ev){
+    const r=dock.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,sw=r.width,sh=r.height,g=photoDockGeom(mobile);
+    try{grip.setPointerCapture(ev.pointerId);}catch(e){}
+    function move(e){
+      g.width=sw+(e.clientX-sx);g.height=sh+(e.clientY-sy);photoDockClamp(g,mobile);
+      dock.style.width=g.width+'px';dock.style.height=g.height+'px';
+    }
+    function end(){
+      const r2=dock.getBoundingClientRect();g.width=Math.round(r2.width);g.height=Math.round(r2.height);
+      photoDockClamp(g,mobile);photoDockSaveGeom(mobile,g);
+      grip.removeEventListener('pointermove',move);grip.removeEventListener('pointerup',end);grip.removeEventListener('pointercancel',end);
+    }
+    grip.addEventListener('pointermove',move);grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);ev.preventDefault();
+  };
+}
+function photoDockBindDrag(dock,mobile){
+  const head=dock.querySelector('[data-photo-drag]'); if(!head) return;
+  head.onpointerdown=function(ev){
+    if(ev.target.closest('button')) return;
+    const r=dock.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,ox=r.left,oy=r.top;
+    try{head.setPointerCapture(ev.pointerId);}catch(e){}
+    function move(e){
+      const g=photoDockGeom(mobile);g.left=ox+(e.clientX-sx);g.top=oy+(e.clientY-sy);photoDockClamp(g,mobile);
+      dock.style.left=g.left+'px';dock.style.top=g.top+'px';
+      if(!mobile) document.body.style.setProperty('--photo-dock-width',(g.width+20)+'px');
+    }
+    function end(){
+      const g=photoDockGeom(mobile),r2=dock.getBoundingClientRect();g.left=Math.round(r2.left);g.top=Math.round(r2.top);
+      photoDockClamp(g,mobile);photoDockSaveGeom(mobile,g);
+      head.removeEventListener('pointermove',move);head.removeEventListener('pointerup',end);head.removeEventListener('pointercancel',end);
+    }
+    head.addEventListener('pointermove',move);head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
+    ev.preventDefault();
+  };
+}
+function closePhotoDock(){ setPhotoDockState('closed'); try{renderPhotoDock();}catch(e){} }
+function togglePhotoExpand(){
+  const mobile=window.matchMedia('(max-width:980px)').matches,g=photoDockGeom(mobile);
+  if(!g.expanded){
+    window.__photoDockRestore={left:g.left,top:g.top,width:g.width,height:g.height};
+    g.expanded=true;g.width=Math.min(window.innerWidth-16,Math.round(window.innerWidth*(mobile?.96:.86)));
+    g.height=Math.min(window.innerHeight-16,Math.round(window.innerHeight*(mobile?.78:.88)));
+    g.left=Math.round((window.innerWidth-g.width)/2);g.top=Math.round((window.innerHeight-g.height)/2);
+  }else{
+    const old=window.__photoDockRestore|| (mobile?{left:8,top:window.innerHeight-Math.round(window.innerHeight*.30)-10,width:window.innerWidth-16,height:Math.round(window.innerHeight*.30)}:{left:12,top:180,width:Math.min(560,Math.max(340,Math.round(window.innerWidth*.42))),height:Math.round(window.innerHeight*.72)});
+    g.left=old.left;g.top=old.top;g.width=old.width;g.height=old.height;g.expanded=false;
+  }
+  photoDockClamp(g,mobile);photoDockSaveGeom(mobile,g);setPhotoDockState('open');renderPhotoDock();
+}
+function togglePhotoSheet(){ setPhotoDockState(photoDockState()==='closed'?'open':'closed');try{renderPhotoDock();}catch(e){} }
+function hidePhotoDock(){
+  const d=$('photoDock'),f=$('photoFab'),sh=$('photoSheet'),br=$('photoBar'),re=$('photoReopen');
+  if(d)d.style.display='none';if(f)f.style.display='none';if(sh)sh.style.display='none';if(br)br.style.display='none';if(re)re.style.display='none';
+  try{document.body.classList.remove('photo-dock');}catch(e){}
+}
 async function renderPhotoDock(){
   try{
-    const tabEl=document.querySelector('#tabs button.active');
-    const tab=tabEl?(tabEl.dataset.t||''):'';
+    const tabEl=document.querySelector('#tabs button.active'),tab=tabEl?(tabEl.dataset.t||''):'';
     const isTest=['gradation','atterberg','proctor','d854','c127'].indexOf(tab)>=0;
-    if(!isTest){ hidePhotoDock(); return; }
-    const code=photoCode();
-    const tabName=FORM_TABNAME[tab]||'';
-    const ph=await fPhotoOf(code,tab);
-    const src=(ph&&ph.rec&&ph.rec.data)?ph.rec.data:'';
-    const legacy=!!(ph&&ph.legacy);
+    if(!isTest){hidePhotoDock();return;}
+    const code=photoCode(),tabName=FORM_TABNAME[tab]||'',ph=await fPhotoOf(code,tab);
+    const src=(ph&&ph.rec&&ph.rec.data)?ph.rec.data:'',legacy=!!(ph&&ph.legacy);
     const mobile=window.matchMedia('(max-width:980px)').matches;
-    let dock=$('photoDock'), fab=$('photoFab');
+    let dock=$('photoDock');
     if(mobile){
-      try{ document.body.classList.remove('photo-dock'); }catch(e){}
-      if(dock) dock.style.display='none';
-      const fabEl=$('photoFab'); if(fabEl) fabEl.style.display='none';
-      const shEl=$('photoSheet'); if(shEl) shEl.style.display='none';
-      /* شريط ثابت جوه تبويب الإدخال نفسه — مش زرار عائم على الشاشة */
-      const pane=$('p-'+tab);
-      if(!pane){ const b0=$('photoBar'); if(b0) b0.style.display='none'; return; }
-      let bar=$('photoBar');
-      if(!bar){ bar=document.createElement('div'); bar.id='photoBar'; document.body.appendChild(bar); }
+      const pane=$('p-'+tab);if(!pane){hidePhotoDock();return;}
+      let bar=$('photoBar');if(!bar){bar=document.createElement('div');bar.id='photoBar';document.body.appendChild(bar);}
       const savebar=pane.querySelector('.savebar');
-      if(savebar && savebar.parentNode===pane){ if(bar.previousElementSibling!==savebar || bar.parentNode!==pane) pane.insertBefore(bar, savebar.nextSibling); }
-      else if(bar.parentNode!==pane) pane.insertBefore(bar, pane.firstChild);
+      if(savebar&&savebar.parentNode===pane){if(bar.previousElementSibling!==savebar||bar.parentNode!==pane)pane.insertBefore(bar,savebar.nextSibling);}
+      else if(bar.parentNode!==pane)pane.insertBefore(bar,pane.firstChild);
       bar.style.cssText='background:#f5f8fd;border:1px solid #cfdcee;border-right:4px solid #1E3A8A;border-radius:8px;padding:10px 12px;margin:0 0 10px;display:block';
       bar.innerHTML=photoBarHTML(code,tab,tabName,src,legacy);
-      return;
-    }
-    if(fab) fab.style.display='none';
-    const barD=$('photoBar'); if(barD) barD.style.display='none';   /* شريط الموبايل يختفي لو الشاشة كبرت */
-    const sh0=$('photoSheet'); if(sh0) sh0.style.display='none';   /* شاشة الموبايل تختفي لو الشاشة كبرت */
-    if(!dock){
-      dock=document.createElement('div'); dock.id='photoDock';
-      document.body.appendChild(dock);
-    }
-    dock.style.display='block';
-    const st=photoDockState();
-    const base='position:fixed;left:10px;bottom:12px;z-index:900;background:#fff;border:1px solid #c9d6ea;box-shadow:0 8px 24px rgba(15,23,42,.14);border-radius:12px;overflow:hidden';
+    }else{const bar=$('photoBar');if(bar)bar.style.display='none';}
     if(!src){
-      try{ document.body.classList.add('photo-dock'); }catch(e){}   /* تحجز مساحتها فمتغطيش أزرار التبويب */
-      dock.style.cssText=base+';width:230px;padding:10px';
-      dock.innerHTML='<div style="font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:6px">📷 صورة فورمة '+esc(tabName)+'</div>'+
-        '<div style="font-size:11px;color:#6b7f99;margin-bottom:8px">مفيش صورة لاختبار '+esc(tabName)+(code?(' — العينة '+esc(code)):'')+'</div>'+
-        '<button onclick="pickPhotoCamera()" style="background:#1E3A8A;color:#fff;border:none;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%;margin-bottom:6px">📷 تصوير بالكاميرا</button>'+
-        '<button onclick="pickPhotoFile()" style="background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%">🖼️ صورة من الجهاز</button>';
-      return;
+      if(mobile){if(dock)dock.style.display='none';const re=$('photoReopen');if(re)re.style.display='none';document.body.classList.remove('photo-dock');return;}
+      if(!dock){dock=document.createElement('div');dock.id='photoDock';document.body.appendChild(dock);}
+      dock.style.cssText='position:fixed;left:10px;top:120px;width:230px;height:auto;min-height:0;resize:none;z-index:900;background:#fff;border:1px solid #c9d6ea;box-shadow:0 8px 24px rgba(15,23,42,.14);border-radius:12px;overflow:hidden;padding:10px';
+      document.body.style.setProperty('--photo-dock-width','250px');
+      dock.innerHTML='<div style="font-size:12px;font-weight:700;color:#1E3A8A;margin-bottom:6px">📷 صورة فورمة '+esc(tabName)+'</div><div style="font-size:11px;color:#6b7f99;margin-bottom:8px">مفيش صورة لاختبار '+esc(tabName)+(code?(' — العينة '+esc(code)):'')+'</div><button onclick="pickPhotoCamera()" style="background:#1E3A8A;color:#fff;border:none;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%;margin-bottom:6px">📷 تصوير بالكاميرا</button><button onclick="pickPhotoFile()" style="background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;width:100%">🖼️ صورة من الجهاز</button>';
+      document.body.classList.add('photo-dock');return;
     }
-    if(st==='min'){
-      try{ document.body.classList.remove('photo-dock'); }catch(e){}
-      dock.style.cssText=base+';width:auto;padding:6px 8px';
-      dock.innerHTML='<button onclick="setPhotoDockState(\'open\');renderPhotoDock()" title="عرض صورة الفورمة" style="background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">📷 '+esc(tabName)+'</button>';
-      return;
+    if(!dock){dock=document.createElement('div');dock.id='photoDock';document.body.appendChild(dock);}
+    let reopen=$('photoReopen');
+    if(!reopen){reopen=document.createElement('button');reopen.id='photoReopen';reopen.type='button';reopen.textContent='📷 عرض الصورة';reopen.style.cssText='position:fixed;left:12px;bottom:12px;z-index:899;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:9px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;box-shadow:0 4px 14px rgba(15,23,42,.18);cursor:pointer';reopen.onclick=function(){setPhotoDockState('open');renderPhotoDock();};document.body.appendChild(reopen);}
+    if(photoDockState()==='closed'){
+      dock.style.display='none';reopen.style.display=mobile?'none':'block';document.body.classList.remove('photo-dock');return;
     }
-    try{ document.body.classList.add('photo-dock'); }catch(e){}
-    dock.style.cssText=base+';width:336px;max-height:calc(100vh - 140px);display:flex;flex-direction:column';
-    dock.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:#eef3fb;border-bottom:1px solid #c9d6ea">'+
-      '<b style="font-size:12px;color:#1E3A8A">📷 '+esc(tabName)+' — '+esc(code)+(legacy?' (قديمة)':'')+'</b>'+
-      '<button onclick="setPhotoDockState(\'min\');renderPhotoDock()" title="تصغير" style="background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:6px;padding:3px 8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer">تصغير</button>'+
-      '</div>'+
-      '<div style="overflow:auto;padding:6px">'+
-      '<img src="'+src+'" style="width:100%;border-radius:8px;cursor:zoom-in;display:block" title="اضغط للتكبير">'+
-      '</div>'+
-      '<div style="padding:6px 8px;border-top:1px solid #e6eef8;display:flex;gap:8px">'+
-      '<button onclick="viewFormPhoto()" style="flex:1;background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">تكبير</button>'+
-      '<button onclick="pickPhotoCamera()" title="تصوير بالكاميرا" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">📷 كاميرا</button>'+
-      '<button onclick="pickPhotoFile()" title="صورة من الجهاز" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">🖼️ من الجهاز</button>'+
-      '</div>';
-    const img=dock.querySelector('img');
-    if(img) img.onclick=function(){ photoModal('الفورمة الورقية — '+tabName+' — العينة '+code,'<img src="'+src+'" style="max-width:92vw;max-height:82vh;border-radius:8px;display:block">'); };
-  }catch(e){}
+    reopen.style.display='none';dock.style.display='flex';
+    if(mobile) document.body.classList.remove('photo-dock');else document.body.classList.add('photo-dock');
+    dock.style.cssText='position:fixed;z-index:900;background:#fff;border:1px solid #c9d6ea;box-shadow:0 8px 24px rgba(15,23,42,.22);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;resize:both;min-width:'+(mobile?'260px':'320px')+';min-height:'+(mobile?'190px':'240px');
+    const g=photoDockGeom(mobile);
+    dock.innerHTML='<div data-photo-drag style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#eef3fb;border-bottom:1px solid #c9d6ea;cursor:move;touch-action:none;flex:0 0 auto"><b style="font-size:12px;color:#1E3A8A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📷 '+esc(tabName)+' — '+esc(code)+(legacy?' (قديمة)':'')+'</b><div style="display:flex;gap:5px;flex:0 0 auto"><button type="button" onclick="togglePhotoExpand()" style="background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:7px;padding:5px 8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer">'+(g.expanded?'تصغير':'تكبير')+'</button><button type="button" onclick="closePhotoDock()" aria-label="إغلاق الصورة" style="background:#fff;color:#a12525;border:1px solid #e6c4c4;border-radius:7px;padding:5px 8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer">إغلاق</button></div></div><div style="flex:1 1 auto;min-height:0;overflow:auto;background:#f8fafc;padding:6px;display:flex;align-items:center;justify-content:center"><img data-photo-image src="'+src+'" alt="صورة الفورمة — '+esc(tabName)+' — العينة '+esc(code)+'" style="width:100%;height:100%;object-fit:contain;border-radius:7px;display:block"></div><div style="position:relative;padding:6px 8px 12px;border-top:1px solid #e6eef8;display:flex;gap:8px;flex:0 0 auto"><button type="button" onclick="pickPhotoCamera()" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11px;font-weight:700;cursor:pointer">📷 كاميرا</button><button type="button" onclick="pickPhotoFile()" style="flex:1;background:#fff;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:6px;font:inherit;font-size:11px;font-weight:700;cursor:pointer">🖼️ من الجهاز</button><button type="button" data-photo-resize title="اسحب لتغيير حجم المعاينة" aria-label="اسحب لتغيير حجم المعاينة" style="position:absolute;right:4px;bottom:1px;width:24px;height:10px;border:0;border-radius:4px;background:#c9d6ea;color:#1E3A8A;font-size:11px;line-height:8px;cursor:nwse-resize;touch-action:none">⤡</button></div>';
+    applyPhotoDockGeom(dock,mobile);photoDockResizeWatch(dock);photoDockBindDrag(dock,mobile);photoDockBindResize(dock,mobile);
+    if(mobile)document.body.style.removeProperty('--photo-dock-width');
+  }catch(e){console.error('photo dock error',e);}
 }
 
 /* ══════════════════ سجل العينات ══════════════════ */

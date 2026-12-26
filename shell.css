@@ -220,3 +220,12 @@ body.bar-collapsed header.bar{padding:5px 8px}
 /* لوحة صورة الفورمة جنب الخانات: بتحجز مساحة على الشمال بدل ما تغطي المحتوى */
 body.photo-dock section.pane.active{padding-left:356px}
 @media (max-width:980px){ body.photo-dock section.pane.active{padding-left:0} }
+
+/* معاينة صورة الفورمة: لوحة ثابتة ومستقلة عن سكرول شاشة الإدخال */
+body.photo-dock section.pane.active{padding-left:var(--photo-dock-width, min(44vw,580px))}
+#photoDock{touch-action:auto;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
+#photoDock [data-photo-drag]{user-select:none;-webkit-user-select:none}
+@media(max-width:980px){
+  body.photo-dock section.pane.active{padding-left:0}
+  #photoDock{max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
+}
