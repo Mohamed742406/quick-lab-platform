@@ -135,6 +135,7 @@
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px;width:16%">Client</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpClient">—</td>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px;width:16%">Project</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpProject">—</td>
     </tr>
+    <tr><th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px;width:16%">Consultant</th><td colspan="3" style="border:1px solid #ccd6e4;padding:6px 9px" id="rpConsultant">—</td></tr>
     <tr>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Location</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpLoc">—</td>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Sample type</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpType">Disturbed</td>
@@ -210,10 +211,9 @@
 
   <table style="width:100%;border-collapse:collapse;font-size:12px">
     <tr>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Tested by</b><div style="height:14px"></div>Name: <span id="rpTech">______________________</span></td>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Checked by</b><div style="height:14px"></div>Name: ______________________</td>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Approved by</b><div style="height:14px"></div>Name: ______________________</td>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Consultant</b><div style="height:14px"></div>Name: <span id="rpConsultant">______________________</span></td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:33%"><b>Tested by</b><div style="height:14px"></div>Name: <span id="rpTech">______________________</span></td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:33%"><b>Checked by</b><div style="height:14px"></div>Name: ______________________</td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:34%"><b>Approved by</b><div style="height:14px"></div>Name: ______________________</td>
     </tr>
   </table>
 </section>
@@ -282,8 +282,8 @@ function fillReport(){
   S('rpNo',(g('sno')||{}).value||'—');
   S('rpClient',(g('clientName854')||{}).value||'—');
   S('rpProject',(g('projName854')||{}).value||'—');
+  S('rpConsultant',(g('consultant')||{}).value||'—');
   S('rpTech',(g('tech')||{}).value||'______________________');
-  S('rpConsultant',(g('consultant')||{}).value||'______________________');
   S('rpDate',new Date().toLocaleDateString('en-GB'));
   var _gv=function(id){var e=g(id); return e&&e.value?e.value:'—';};
   var _fd=function(v){ if(!v||v==='—') return '—'; var t=new Date(v); return isNaN(t)?v:t.toLocaleDateString('en-GB'); };

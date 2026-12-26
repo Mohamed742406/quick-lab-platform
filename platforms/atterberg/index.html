@@ -2072,6 +2072,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
         </div>
         <div class="rpt-info-row">
           <div class="rpt-info-cell"><span class="lbl">Client / Contractor:</span><span class="val" id="rpt_client"></span></div>
+          <div class="rpt-info-cell"><span class="lbl">Consultant:</span><span class="val" id="rpt_consultant"></span></div>
           <div class="rpt-info-cell"><span class="lbl">Sample ID:</span><span class="val" id="rpt_sampleId"></span></div>
           <div class="rpt-info-cell"><span class="lbl">Sample Date:</span><span class="val" id="rpt_sampleDate"></span></div>
         </div>
@@ -2292,12 +2293,6 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
         <div class="rpt-sig-line"><span class="sig-lbl">Department: </span><span id="rpt_sigDept"></span></div>
         <div class="rpt-sig-line" style="min-height:22px;"><span class="sig-lbl">Signature: </span></div>
         <div class="rpt-sig-line"><span class="sig-lbl">Date: </span><span id="rpt_sigDate"></span></div>
-      </div>
-      <div class="rpt-sig-cell">
-        <div class="sig-title">Consultant</div>
-        <div class="rpt-sig-line"><span class="sig-lbl">Name: </span><span id="rpt_sigConsultant"></span></div>
-        <div class="rpt-sig-line" style="min-height:22px;"><span class="sig-lbl">Signature: </span></div>
-        <div class="rpt-sig-line"><span class="sig-lbl">Date: </span><span id="rpt_sigConsDate"></span></div>
       </div>
       <div class="rpt-sig-cell">
         <div class="sig-title">Technical Manager</div>
@@ -3657,9 +3652,8 @@ function updateReport() {
   setText('rpt_ovenCal', document.getElementById('ovenCal')?.value || '—');
   setText('rpt_cupWeight', (document.getElementById('cupWeight')?.value || '—') + ' g');
   setText('rpt_dropHeight', (document.getElementById('dropHeight')?.value || '—') + ' mm');
+  setText('rpt_consultant', document.getElementById('consultant')?.value || '—');
   setText('rpt_techName', document.getElementById('techName')?.value || '—');
-  setText('rpt_sigConsultant', document.getElementById('consultant')?.value || '—');
-  setText('rpt_sigConsDate', document.getElementById('reportDate')?.value || document.getElementById('rpt_sigDate')?.textContent || '—');
   setText('rpt_techId', document.getElementById('techId')?.value || '—');
 
   // LL Table in Report

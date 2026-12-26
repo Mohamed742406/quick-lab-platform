@@ -37,7 +37,7 @@ const META_IDS={
   gradation:{recv:['sampleDate'],test:['testDate'],tech:['technicianName'],consultant:['consultant']},
   atterberg:{recv:['sampleDate'],test:['testDate'],tech:['techName'],consultant:['consultant']},
   proctor:{recv:['dateReceived1557','dateReceived698'],test:['testDate1557','testDate698'],
-           tech:['techName1557','techName698'],consultant:['consultant1557','consultant698']},
+           tech:['techName1557','techName698'],consultant:['consultantName1557','consultantName698']},
   d854:{recv:['dr'],test:['dt'],tech:['tech'],consultant:['consultant']},
   c127:{recv:['dr'],test:['dt'],tech:['tech'],consultant:['consultant']}
 };

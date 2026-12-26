@@ -120,6 +120,7 @@
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:10px 9px;width:16%">Client</th><td style="border:1px solid #ccd6e4;padding:10px 9px" id="rpClient">—</td>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:10px 9px;width:16%">Project</th><td style="border:1px solid #ccd6e4;padding:10px 9px" id="rpProject">—</td>
     </tr>
+    <tr><th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:10px 9px;width:16%">Consultant</th><td colspan="3" style="border:1px solid #ccd6e4;padding:10px 9px" id="rpConsultant">—</td></tr>
     <tr>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:10px 9px">Source / location</th><td style="border:1px solid #ccd6e4;padding:10px 9px" id="rpSrc">—</td>
       <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:10px 9px">Aggregate size (mm)</th><td style="border:1px solid #ccd6e4;padding:10px 9px;white-space:nowrap" id="rpSize">—</td>
@@ -167,10 +168,9 @@
 
   <table style="width:100%;border-collapse:collapse;font-size:12px">
     <tr>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Tested by</b><div style="height:14px"></div>Name: <span id="rpTech">______________________</span></td>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Checked by</b><div style="height:14px"></div>Name: ______________________</td>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Approved by</b><div style="height:14px"></div>Name: ______________________</td>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Consultant</b><div style="height:14px"></div>Name: <span id="rpConsultant">______________________</span></td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:33%"><b>Tested by</b><div style="height:14px"></div>Name: <span id="rpTech">______________________</span></td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:33%"><b>Checked by</b><div style="height:14px"></div>Name: ______________________</td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:34%"><b>Approved by</b><div style="height:14px"></div>Name: ______________________</td>
     </tr>
   </table>
 </section>
@@ -215,8 +215,8 @@ function fillReport(){
   S('rpNo',(document.getElementById('sno')||{}).value||'—');
   S('rpClient',(document.getElementById('clientName127')||{}).value||'—');
   S('rpProject',(document.getElementById('projName127')||{}).value||'—');
+  S('rpConsultant',(document.getElementById('consultant')||{}).value||'—');
   S('rpTech',(document.getElementById('tech')||{}).value||'______________________');
-  S('rpConsultant',(document.getElementById('consultant')||{}).value||'______________________');
   S('rpDate',new Date().toLocaleDateString('en-GB'));
   S('rpSrc',(document.getElementById('src')||{}).value||'—');
   S('rpSize',(document.getElementById('size')||{}).value||'—');

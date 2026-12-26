@@ -1399,7 +1399,6 @@
       <div>Checked By:<br><span id="rp-sign-checked"></span></div>
       <div>Approved By:<br><span id="rp-sign-approved"></span></div>
       <div>Date:<br><span id="rp-sign-date"></span></div>
-      <div>Consultant:<br><span id="rp-sign-consultant"></span></div>
     </div>
 
   </div>
@@ -1502,7 +1501,6 @@
       <div>Checked By:<br><span id="rp698-sign-checked"></span></div>
       <div>Approved By:<br><span id="rp698-sign-approved"></span></div>
       <div>Date:<br><span id="rp698-sign-date"></span></div>
-      <div>Consultant:<br><span id="rp698-sign-consultant"></span></div>
     </div>
 
   </div>
@@ -1840,7 +1838,6 @@
       <div class="t3-sig"><div class="line">Checked By<br><span id="rt3-sign-checked"></span></div></div>
       <div class="t3-sig"><div class="line">Approved By<br><span id="rt3-sign-approved"></span></div></div>
       <div class="t3-sig"><div class="line">Date<br><span id="rt3-sign-date"></span></div></div>
-      <div class="t3-sig"><div class="line">Consultant<br><span id="rt3-sign-consultant"></span></div></div>
     </div>
   </div>
 
@@ -1933,7 +1930,6 @@
       <div class="t3-sig"><div class="line">Checked By<br><span id="rt3698-sign-checked"></span></div></div>
       <div class="t3-sig"><div class="line">Approved By<br><span id="rt3698-sign-approved"></span></div></div>
       <div class="t3-sig"><div class="line">Date<br><span id="rt3698-sign-date"></span></div></div>
-      <div class="t3-sig"><div class="line">Consultant<br><span id="rt3698-sign-consultant"></span></div></div>
     </div>
   </div>
 
@@ -3309,7 +3305,6 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   document.getElementById(g('-sign-checked')).textContent = getVal('checkedBy'+p) || '—';
   document.getElementById(g('-sign-approved')).textContent = getVal('approvedBy'+p) || '—';
   document.getElementById(g('-sign-date')).textContent = getVal('dateReported'+p) || getVal('testDate'+p) || '—';
-  try{ var _cc=document.getElementById(g('-sign-consultant')); if(_cc) _cc.textContent = getVal('consultant'+p) || getVal('consultant') || '—'; }catch(e){}
 
   document.getElementById('reportOverlay'+p).style.display = 'block';
   document.body.classList.add('report-mode');
@@ -3971,7 +3966,6 @@ function buildTemplate3ReportGeneric(p, idPrefix, energyLabel){
   document.getElementById(g('-sign-checked')).textContent = getVal('checkedBy'+p) || '—';
   document.getElementById(g('-sign-approved')).textContent = getVal('approvedBy'+p) || '—';
   document.getElementById(g('-sign-date')).textContent = getVal('dateReported'+p) || getVal('testDate'+p) || '—';
-  try{ var _cc=document.getElementById(g('-sign-consultant')); if(_cc) _cc.textContent = getVal('consultant'+p) || getVal('consultant') || '—'; }catch(e){}
 
   document.getElementById('reportOverlayT3_'+p).style.display = 'block';
   document.body.classList.add('report-mode');
