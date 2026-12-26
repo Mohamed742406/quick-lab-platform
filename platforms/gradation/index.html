@@ -957,21 +957,27 @@
         <div style="background:#333;color:#fff;font-size:7.5pt;font-weight:700;padding:1mm 3mm;margin-bottom:2mm;letter-spacing:.5px;display:inline-block">AUTHORIZATION FOOTER</div>
         <table style="width:100%;border-collapse:collapse;font-size:7.5pt">
           <tr>
-            <td style="width:33%;border:0.5px solid #bbb;padding:2mm 3mm;vertical-align:top">
+            <td style="width:25%;border:0.5px solid #bbb;padding:2mm 3mm;vertical-align:top">
               <div style="font-weight:700;color:#4a1a8a;margin-bottom:3mm;text-align:center">Quality Manager</div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Name: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Signature: <span style="border-bottom:0.5px solid #888;display:inline-block;width:22mm">&nbsp;</span></div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Date: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
             </td>
-            <td style="width:33%;border:0.5px solid #bbb;padding:2mm 3mm;vertical-align:top">
+            <td style="width:25%;border:0.5px solid #bbb;padding:2mm 3mm;vertical-align:top">
               <div style="font-weight:700;color:#1F6B3A;margin-bottom:3mm;text-align:center">Technical Manager</div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Name: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Signature: <span style="border-bottom:0.5px solid #888;display:inline-block;width:22mm">&nbsp;</span></div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Date: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
             </td>
-            <td style="width:33%;border:0.5px solid #bbb;padding:2mm 3mm;vertical-align:top">
+            <td style="width:25%;border:0.5px solid #bbb;padding:2mm 3mm;vertical-align:top">
               <div style="font-weight:700;color:#1A3A6B;margin-bottom:3mm;text-align:center">Independent Technical Reviewer</div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Name: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
+              <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Signature: <span style="border-bottom:0.5px solid #888;display:inline-block;width:22mm">&nbsp;</span></div>
+              <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Date: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
+            </td>
+            <td style="width:25%;border:0.5px solid #bbb;padding:2mm 3mm;vertical-align:top">
+              <div style="font-weight:700;color:#4a1a8a;margin-bottom:3mm;text-align:center">Consultant</div>
+              <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Name: <span id="rpConsName" style="border-bottom:0.5px solid #888;display:inline-block;min-width:28mm">&nbsp;</span></div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Signature: <span style="border-bottom:0.5px solid #888;display:inline-block;width:22mm">&nbsp;</span></div>
               <div style="font-size:7pt;color:#555;direction:ltr;margin-top:3mm">Date: <span style="border-bottom:0.5px solid #888;display:inline-block;width:28mm">&nbsp;</span></div>
             </td>
@@ -1354,5 +1360,48 @@ function __ppBarWin(w){
   window.__edGrad=upd; setTimeout(upd,600);
 })();
 </script>
+
+<!-- الحقول اللي بقت بتتدخل مرة واحدة من شريط «بيانات العينة» في المنصة الموحدة -->
+<input type="hidden" id="consultant">
+<script>
+(function(){
+  var DUP=['sampleNo','projectName','clientName','sampleDate','testDate','technicianName'];
+  function wrapOf(el){
+    var p=el;
+    for(var i=0;i<4&&p&&p.parentElement;i++){
+      p=p.parentElement;
+      var c=(''+(p.className||''));
+      if(/row|field|group|item|cell|line/i.test(c)){
+        var n=p.querySelectorAll('input,select,textarea').length;
+        if(n<=3) return p;
+      }
+    }
+    return el.parentElement;
+  }
+  var hidden=0;
+  DUP.forEach(function(id){ var e=document.getElementById(id); if(!e) return; var w=wrapOf(e); if(w){ w.style.display='none'; hidden++; } });
+  var host=document.querySelector('.card, .panel, .form-card, .tab-panel.active, main')||document.body;
+  var box=document.createElement('div');
+  box.style.cssText='display:flex;justify-content:flex-start;margin:0 0 8px';
+  var b=document.createElement('button');
+  b.type='button';
+  b.textContent='✎ عدّل بيانات العينة (الكود / المشروع / العميل / التواريخ / الفني / الاستشاري)';
+  b.title='بيانات العينة بتتدخل مرة واحدة من شريط «بيانات العينة» فوق';
+  b.style.cssText='background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer';
+  b.onclick=function(){
+    try{ if(window.parent&&window.parent!==window&&window.parent.openSampleBar){ window.parent.openSampleBar(); return; } }catch(e){}
+    alert('بيانات العينة بتتدخل من شريط «بيانات العينة» فوق في المنصة.');
+  };
+  box.appendChild(b);
+  try{
+    var cc=document.getElementById('consultant'), cn=document.getElementById('rpConsName');
+    var syncCons=function(){ if(cn) cn.innerHTML=(cc&&cc.value)?('<b style="color:#000">'+cc.value+'</b>'):'&nbsp;'; };
+    if(cc){ cc.addEventListener('input',syncCons); cc.addEventListener('change',syncCons); }
+    syncCons(); setInterval(syncCons,1500);
+  }catch(e){}
+  if(host&&host.parentNode) host.parentNode.insertBefore(box,host); else document.body.insertBefore(box,document.body.firstChild);
+})();
+</script>
+
 </body>
 </html>

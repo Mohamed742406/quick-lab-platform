@@ -469,7 +469,7 @@ const _uscsLast={double:null,single:null,simple:null};
 function uscsClassify(o){
   const fin=x=>typeof x==='number'&&!isNaN(x)&&isFinite(x);
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  if(o.peat) return {symbol:'PT',name:'Peat',detail:'Highly organic soil — primarily organic matter, dark in color, organic odor (ASTM D2487 §7).'};
+  if(o.peat) return {symbol:'PT',name:'Peat',detail:'Highly organic soil — primarily organic matter, dark in color, organic odor (ASTM D2487).'};
   const p200=o.p200,p4=o.p4;
   if(!fin(p200)) return {symbol:'—',name:'',detail:'Run calculation first to get combined No.200 results.'};
   const pGravel=fin(p4)?Math.max(0,100-p4):NaN;

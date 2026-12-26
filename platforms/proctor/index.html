@@ -1399,6 +1399,7 @@
       <div>Checked By:<br><span id="rp-sign-checked"></span></div>
       <div>Approved By:<br><span id="rp-sign-approved"></span></div>
       <div>Date:<br><span id="rp-sign-date"></span></div>
+      <div>Consultant:<br><span id="rp-sign-consultant"></span></div>
     </div>
 
   </div>
@@ -1501,6 +1502,7 @@
       <div>Checked By:<br><span id="rp698-sign-checked"></span></div>
       <div>Approved By:<br><span id="rp698-sign-approved"></span></div>
       <div>Date:<br><span id="rp698-sign-date"></span></div>
+      <div>Consultant:<br><span id="rp698-sign-consultant"></span></div>
     </div>
 
   </div>
@@ -1838,6 +1840,7 @@
       <div class="t3-sig"><div class="line">Checked By<br><span id="rt3-sign-checked"></span></div></div>
       <div class="t3-sig"><div class="line">Approved By<br><span id="rt3-sign-approved"></span></div></div>
       <div class="t3-sig"><div class="line">Date<br><span id="rt3-sign-date"></span></div></div>
+      <div class="t3-sig"><div class="line">Consultant<br><span id="rt3-sign-consultant"></span></div></div>
     </div>
   </div>
 
@@ -1930,6 +1933,7 @@
       <div class="t3-sig"><div class="line">Checked By<br><span id="rt3698-sign-checked"></span></div></div>
       <div class="t3-sig"><div class="line">Approved By<br><span id="rt3698-sign-approved"></span></div></div>
       <div class="t3-sig"><div class="line">Date<br><span id="rt3698-sign-date"></span></div></div>
+      <div class="t3-sig"><div class="line">Consultant<br><span id="rt3698-sign-consultant"></span></div></div>
     </div>
   </div>
 
@@ -3305,6 +3309,7 @@ function buildReportGeneric(p, idPrefix, testMethodLabel, energyLabel){
   document.getElementById(g('-sign-checked')).textContent = getVal('checkedBy'+p) || '—';
   document.getElementById(g('-sign-approved')).textContent = getVal('approvedBy'+p) || '—';
   document.getElementById(g('-sign-date')).textContent = getVal('dateReported'+p) || getVal('testDate'+p) || '—';
+  try{ var _cc=document.getElementById(g('-sign-consultant')); if(_cc) _cc.textContent = getVal('consultant'+p) || getVal('consultant') || '—'; }catch(e){}
 
   document.getElementById('reportOverlay'+p).style.display = 'block';
   document.body.classList.add('report-mode');
@@ -3966,6 +3971,7 @@ function buildTemplate3ReportGeneric(p, idPrefix, energyLabel){
   document.getElementById(g('-sign-checked')).textContent = getVal('checkedBy'+p) || '—';
   document.getElementById(g('-sign-approved')).textContent = getVal('approvedBy'+p) || '—';
   document.getElementById(g('-sign-date')).textContent = getVal('dateReported'+p) || getVal('testDate'+p) || '—';
+  try{ var _cc=document.getElementById(g('-sign-consultant')); if(_cc) _cc.textContent = getVal('consultant'+p) || getVal('consultant') || '—'; }catch(e){}
 
   document.getElementById('reportOverlayT3_'+p).style.display = 'block';
   document.body.classList.add('report-mode');
@@ -5261,5 +5267,41 @@ try{var _e1=localStorage.getItem('ql_ed_p1557'),_e2=localStorage.getItem('ql_ed_
  if(_e2&&document.getElementById('ed698')) document.getElementById('ed698').value=_e2;
  if(typeof applyEd==='function') applyEd();}catch(e){}
 </script>
+
+<!-- الحقول اللي بقت بتتدخل مرة واحدة من شريط «بيانات العينة» في المنصة الموحدة -->
+<input type="hidden" id="consultant1557"><input type="hidden" id="consultant698"><input type="hidden" id="consultant"><script>
+(function(){
+  var DUP=['sampleNo1557','sampleNo698','projectName1557','projectName698','clientName1557','clientName698','dateReceived1557','dateReceived698','testDate1557','testDate698','techName1557','techName698'];
+  function wrapOf(el){
+    var p=el;
+    for(var i=0;i<4&&p&&p.parentElement;i++){
+      p=p.parentElement;
+      var c=(''+(p.className||''));
+      if(/row|field|group|item|cell|line/i.test(c)){
+        var n=p.querySelectorAll('input,select,textarea').length;
+        if(n<=3) return p;
+      }
+    }
+    return el.parentElement;
+  }
+  var hidden=0;
+  DUP.forEach(function(id){ var e=document.getElementById(id); if(!e) return; var w=wrapOf(e); if(w){ w.style.display='none'; hidden++; } });
+  var host=document.querySelector('.card, .panel, .form-card, .tab-panel.active, main')||document.body;
+  var box=document.createElement('div');
+  box.style.cssText='display:flex;justify-content:flex-start;margin:0 0 8px';
+  var b=document.createElement('button');
+  b.type='button';
+  b.textContent='✎ عدّل بيانات العينة (الكود / المشروع / العميل / التواريخ / الفني / الاستشاري)';
+  b.title='بيانات العينة بتتدخل مرة واحدة من شريط بيانات العينة';
+  b.style.cssText='background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer';
+  b.onclick=function(){
+    try{ if(window.parent&&window.parent!==window&&window.parent.openSampleBar){ window.parent.openSampleBar(); return; } }catch(e){}
+    alert('بيانات العينة بتتدخل من شريط بيانات العينة فوق.');
+  };
+  box.appendChild(b);
+  if(host&&host.parentNode) host.parentNode.insertBefore(box,host); else document.body.insertBefore(box,document.body.firstChild);
+})();
+</script>
+
 </body>
 </html>

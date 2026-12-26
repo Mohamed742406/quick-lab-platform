@@ -315,10 +315,10 @@ function _buildA4HTML(mode){
   ${secH('▌ 7 — AUTHORIZATION','1A3A6B')}
   <table style="width:100%;border-collapse:collapse;font-size:7.5pt;margin-bottom:1mm">
     <tr>
-      ${[['Quality Manager','1A3A6B'],['Technical Manager','1F6B3A'],['Independent Reviewer','5B2D8E']].map(([title,col])=>`
-      <td style="width:33%;border:0.4px solid #c5d5e8;padding:1.5mm 2mm;vertical-align:top">
+      ${[['Quality Manager','1A3A6B'],['Technical Manager','1F6B3A'],['Independent Reviewer','5B2D8E'],['Consultant','1A3A6B']].map(([title,col])=>`
+      <td style="width:25%;border:0.4px solid #c5d5e8;padding:1.5mm 2mm;vertical-align:top">
         <div style="font-weight:700;color:#${col};text-align:center;border-bottom:0.4px solid #dde;padding-bottom:1mm;margin-bottom:1.5mm;font-size:8pt">${title}</div>
-        <div style="font-size:7pt;color:#555;margin-top:1mm">Name: <span style="border-bottom:0.4px solid #999;display:inline-block;width:28mm">&nbsp;</span></div>
+        <div style="font-size:7pt;color:#555;margin-top:1mm">Name: ${title==='Consultant'&&(document.getElementById('consultant')||{}).value?'<b style="color:#000">'+(document.getElementById('consultant')||{}).value+'</b>':'<span style="border-bottom:0.4px solid #999;display:inline-block;width:28mm">&nbsp;</span>'}</div>
         <div style="font-size:7pt;color:#555;margin-top:1.5mm">Signature: <span style="border-bottom:0.4px solid #999;display:inline-block;width:22mm">&nbsp;</span></div>
         <div style="font-size:7pt;color:#555;margin-top:1.5mm">Date: <span style="border-bottom:0.4px solid #999;display:inline-block;width:28mm">&nbsp;</span></div>
       </td>`).join('')}
@@ -756,11 +756,11 @@ function _buildA4HTML_v3(mode){
     <tr>${[grd.d10,grd.d30,grd.d60,grd.cu,grd.cc,att.ll,att.pl,att.pi].map(t=>cv(esc(t),1)).join('')}${cv(esc(grd.chk),4,'font-size:7pt')}</tr>
   </table>`;
 
-  const sig=t=>`<td style="border:${B};width:33.33%;padding:1.5mm 2mm 2mm 2mm;text-align:center;font-size:7.5pt;vertical-align:top;height:17mm">${t}<div style="border-bottom:0.5px solid #000;margin:9mm 8% 0 8%"></div></td>`;
+  const sig=(t,n)=>`<td style="border:${B};width:25%;padding:1.5mm 2mm 2mm 2mm;text-align:center;font-size:7.5pt;vertical-align:top;height:17mm">${t}${n?'<div style="font-size:6.5pt;font-weight:700;margin-top:1mm">'+n+'</div>':''}<div style="border-bottom:0.5px solid #000;margin:${n?'5mm':'9mm'} 8% 0 8%"></div></td>`;
   const auth=`
   <table style="width:100%;border-collapse:collapse;table-layout:fixed">
-    ${bar('AUTHORIZATION',3)}
-    <tr>${sig('Quality Manager')}${sig('Technical Manager')}${sig('Independent Reviewer')}</tr>
+    ${bar('AUTHORIZATION',4)}
+    <tr>${sig('Quality Manager')}${sig('Technical Manager')}${sig('Independent Reviewer')}${sig('Consultant',(document.getElementById('consultant')||{}).value)}</tr>
   </table>`;
 
   return `
@@ -949,10 +949,10 @@ function _buildA4HTML_v2(mode){
   ${S('▌ Authorization & Approval','0d5c36')}
   <table style="width:100%;border-collapse:collapse;font-size:7.5pt;margin-bottom:1mm">
     <tr>
-      ${[['Quality Manager','0d5c36'],['Technical Manager','166534'],['Independent Reviewer','5B2D8E']].map(([t,c])=>`
-      <td style="width:33%;border:0.4px solid #a8d8b0;padding:1.5mm 2mm;vertical-align:top;background:${c==='0d5c36'?'#f4fbf7':c==='166534'?'#f4fbf7':'#faf5ff'}">
+      ${[['Quality Manager','0d5c36'],['Technical Manager','166534'],['Independent Reviewer','5B2D8E'],['Consultant','0d5c36']].map(([t,c])=>`
+      <td style="width:25%;border:0.4px solid #a8d8b0;padding:1.5mm 2mm;vertical-align:top;background:${c==='0d5c36'?'#f4fbf7':c==='166534'?'#f4fbf7':'#faf5ff'}">
         <div style="font-weight:700;color:#${c};text-align:center;font-size:8pt;border-bottom:0.4px solid #a8d8b0;padding-bottom:1mm;margin-bottom:1.5mm">${t}</div>
-        <div style="font-size:7pt;color:#555;margin-top:1mm">Name: <span style="border-bottom:0.4px solid #999;display:inline-block;width:27mm">&nbsp;</span></div>
+        <div style="font-size:7pt;color:#555;margin-top:1mm">Name: ${t==='Consultant'&&(document.getElementById('consultant')||{}).value?'<b style="color:#000">'+(document.getElementById('consultant')||{}).value+'</b>':'<span style="border-bottom:0.4px solid #999;display:inline-block;width:27mm">&nbsp;</span>'}</div>
         <div style="font-size:7pt;color:#555;margin-top:1.5mm">Signature: <span style="border-bottom:0.4px solid #999;display:inline-block;width:21mm">&nbsp;</span></div>
         <div style="font-size:7pt;color:#555;margin-top:1.5mm">Date: <span style="border-bottom:0.4px solid #999;display:inline-block;width:27mm">&nbsp;</span></div>
       </td>`).join('')}

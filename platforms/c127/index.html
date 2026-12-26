@@ -58,7 +58,7 @@
   <h2 class="title">الكثافة النوعية والامتصاص للركام الخشن — Coarse Aggregate</h2>
   <p class="subtitle">ASTM C127-15 · الوزن النوعي الجاف وSSD والظاهري · نسبة الامتصاص</p>
 
-  <input type="hidden" id="projName127"><input type="hidden" id="clientName127">
+  <input type="hidden" id="projName127"><input type="hidden" id="tech"><input type="hidden" id="consultant"><input type="hidden" id="clientName127">
   <div class="card">
     <div class="bname">بيانات الاختبار — بند 9</div>
     <div class="grid3">
@@ -167,9 +167,10 @@
 
   <table style="width:100%;border-collapse:collapse;font-size:12px">
     <tr>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:33%"><b>Tested by</b><div style="height:14px"></div>Name: ______________________</td>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:33%"><b>Checked by</b><div style="height:14px"></div>Name: ______________________</td>
-      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:34%"><b>Approved by</b><div style="height:14px"></div>Name: ______________________</td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Tested by</b><div style="height:14px"></div>Name: <span id="rpTech">______________________</span></td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Checked by</b><div style="height:14px"></div>Name: ______________________</td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Approved by</b><div style="height:14px"></div>Name: ______________________</td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:25%"><b>Consultant</b><div style="height:14px"></div>Name: <span id="rpConsultant">______________________</span></td>
     </tr>
   </table>
 </section>
@@ -214,6 +215,8 @@ function fillReport(){
   S('rpNo',(document.getElementById('sno')||{}).value||'—');
   S('rpClient',(document.getElementById('clientName127')||{}).value||'—');
   S('rpProject',(document.getElementById('projName127')||{}).value||'—');
+  S('rpTech',(document.getElementById('tech')||{}).value||'______________________');
+  S('rpConsultant',(document.getElementById('consultant')||{}).value||'______________________');
   S('rpDate',new Date().toLocaleDateString('en-GB'));
   S('rpSrc',(document.getElementById('src')||{}).value||'—');
   S('rpSize',(document.getElementById('size')||{}).value||'—');
@@ -234,5 +237,42 @@ function demo(){
 }
 window.addEventListener('load',()=>{ try{calcAll();}catch(e){} });
 </script>
+
+<!-- الحقول اللي بقت بتتدخل مرة واحدة من شريط «بيانات العينة» في المنصة الموحدة -->
+<input type="hidden" id="consultant">
+<script>
+(function(){
+  var DUP=['sno','dr','dt'];
+  function wrapOf(el){
+    var p=el;
+    for(var i=0;i<4&&p&&p.parentElement;i++){
+      p=p.parentElement;
+      var c=(''+(p.className||''));
+      if(/row|field|group|item|cell|line/i.test(c)){
+        var n=p.querySelectorAll('input,select,textarea').length;
+        if(n<=3) return p;
+      }
+    }
+    return el.parentElement;
+  }
+  var hidden=0;
+  DUP.forEach(function(id){ var e=document.getElementById(id); if(!e) return; var w=wrapOf(e); if(w){ w.style.display='none'; hidden++; } });
+  var host=document.querySelector('.card, .panel, .form-card, .tab-panel.active, main')||document.body;
+  var box=document.createElement('div');
+  box.style.cssText='display:flex;justify-content:flex-start;margin:0 0 8px';
+  var b=document.createElement('button');
+  b.type='button';
+  b.textContent='✎ عدّل بيانات العينة (الكود / المشروع / العميل / التواريخ / الفني / الاستشاري)';
+  b.title='بيانات العينة بتتدخل مرة واحدة من شريط «بيانات العينة» فوق';
+  b.style.cssText='background:#eef3fb;color:#1E3A8A;border:1px solid #c9d6ea;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer';
+  b.onclick=function(){
+    try{ if(window.parent&&window.parent!==window&&window.parent.openSampleBar){ window.parent.openSampleBar(); return; } }catch(e){}
+    alert('بيانات العينة بتتدخل من شريط «بيانات العينة» فوق في المنصة.');
+  };
+  box.appendChild(b);
+  if(host&&host.parentNode) host.parentNode.insertBefore(box,host); else document.body.insertBefore(box,document.body.firstChild);
+})();
+</script>
+
 </body>
 </html>

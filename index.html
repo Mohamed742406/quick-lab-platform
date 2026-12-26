@@ -21,7 +21,18 @@
     <div class="fld"><label>كود العينة</label><input id="code" placeholder="S-001" oninput="onCode()"></div>
     <div class="fld"><label>المشروع</label><input id="proj" oninput="onMeta()"></div>
     <div class="fld"><label>العميل</label><input id="client" oninput="onMeta()"></div>
-    <div class="fld"><label>التاريخ</label><input id="date" type="date" oninput="onMeta()"></div>
+    <div class="fld"><label>تاريخ الاستلام</label><input id="date" type="date" oninput="onMeta()"></div>
+    <div class="fld"><label>تاريخ الاختبار</label><input id="testDate" type="date" oninput="onMeta()"></div>
+    <div class="fld"><label>اسم الفني</label><input id="techName" placeholder="اسم القائم بالاختبار" oninput="onMeta()"></div>
+    <div class="fld"><label>الاستشاري</label><input id="consultant" placeholder="اسم الاستشاري" oninput="onMeta()"></div>
+    <div class="reqs" id="showInBar" title="اختار التبويبات اللي بيانات المشروع والكود والظروف البيئية تظهر فيها">
+      <span class="rqh">تظهر في:</span>
+      <label><input type="checkbox" data-show="gradation" checked onchange="setShowTab('gradation',this.checked)"> التدرج</label>
+      <label><input type="checkbox" data-show="atterberg" checked onchange="setShowTab('atterberg',this.checked)"> أتربيرج</label>
+      <label><input type="checkbox" data-show="proctor" checked onchange="setShowTab('proctor',this.checked)"> البروكتور</label>
+      <label><input type="checkbox" data-show="d854" checked onchange="setShowTab('d854',this.checked)"> D854</label>
+      <label><input type="checkbox" data-show="c127" checked onchange="setShowTab('c127',this.checked)"> C127</label>
+    </div>
     <div class="reqs" id="reqsBar">
       <span class="rqh">الاختبارات المطلوبة:</span>
       <label><input type="checkbox" id="rq-g" checked onchange="setReq('g',this.checked)"> التدرج</label>

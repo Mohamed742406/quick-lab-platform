@@ -5,7 +5,7 @@
 const LS='qlp_state_v1';
 const BRIDGE='qlp_bridge_v1';
 
-let ST={code:'',project:'',client:'',date:''};
+let ST={code:'',project:'',client:'',date:'',testDate:'',tech:'',consultant:'',show:{}};
 /* الاختبارات المطلوبة: 1 = مطلوب، 0 = مش مطلوب (مايتحسبش ناقص ومايمنعش حاجة) */
 let REQ={g:1,a:1,p:1,c:1};
 const REQ_IDS={g:['rq-g','sq-g'],a:['rq-a','sq-a'],p:['rq-p','sq-p'],c:['rq-c','sq-c']};
@@ -32,6 +32,20 @@ const FRAMES={
   d854:{el:'f-d854',code:['sno'],proj:['projName854'],client:['clientName854'],date:['dr','dt']},
   c127:{el:'f-c127',code:['sno'],proj:['projName127'],client:['clientName127'],date:['dr','dt']}
 };
+/* تاريخ الاستلام / تاريخ الاختبار / اسم الفني: أسماء الحقول مختلفة في كل تبويب */
+const META_IDS={
+  gradation:{recv:['sampleDate'],test:['testDate'],tech:['technicianName'],consultant:['consultant']},
+  atterberg:{recv:['sampleDate'],test:['testDate'],tech:['techName'],consultant:['consultant']},
+  proctor:{recv:['dateReceived1557','dateReceived698'],test:['testDate1557','testDate698'],
+           tech:['techName1557','techName698'],consultant:['consultant1557','consultant698']},
+  d854:{recv:['dr'],test:['dt'],tech:['tech'],consultant:['consultant']},
+  c127:{recv:['dr'],test:['dt'],tech:['tech'],consultant:['consultant']}
+};
+Object.keys(META_IDS).forEach(function(k){
+  if(!FRAMES[k]) return;
+  FRAMES[k].recv=META_IDS[k].recv; FRAMES[k].test=META_IDS[k].test; FRAMES[k].tech=META_IDS[k].tech;
+  FRAMES[k].consultant=META_IDS[k].consultant;
+});
 
 const $=id=>document.getElementById(id);
 function docOf(key){
@@ -51,15 +65,23 @@ function setField(doc,ids,val){
   return n;
 }
 function applyToAll(quiet){
+  const show=Object.assign({},ST.show||{});
   ST={code:$('code').value.trim(),project:$('proj').value.trim(),client:$('client').value.trim(),date:$('date').value,
-      req:{g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c}};
+      testDate:($('testDate')?$('testDate').value:''), tech:($('techName')?$('techName').value.trim():''),
+      consultant:($('consultant')?$('consultant').value.trim():''),
+      show:show, req:{g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c}};
   localStorage.setItem(LS,JSON.stringify(ST));
   Object.keys(FRAMES).forEach(k=>{
+    if(show[k]===false) return;                    /* التبويب ده مش مختار في «تظهر في» */
     const d=docOf(k); if(!d) return;
     setField(d,FRAMES[k].code,ST.code);
     setField(d,FRAMES[k].proj,ST.project);
     setField(d,FRAMES[k].client,ST.client);
     setField(d,FRAMES[k].date,ST.date);
+    if(FRAMES[k].recv) setField(d,FRAMES[k].recv,ST.date);
+    if(FRAMES[k].test) setField(d,FRAMES[k].test,ST.testDate);
+    if(FRAMES[k].tech) setField(d,FRAMES[k].tech,ST.tech);
+    if(FRAMES[k].consultant) setField(d,FRAMES[k].consultant,ST.consultant);
   });
   renderSummary();
   updateMini();
@@ -67,6 +89,26 @@ function applyToAll(quiet){
 }
 function onCode(){ ST.code=$('code').value.trim(); clearMarks(); applyToAll(); }
 function onMeta(){ clearMarks(); applyToAll(); }
+function onEnv(){ clearMarks(); applyToAll(); }
+/* بيستدعيه لينك «عدّل بيانات العينة» اللي جوه التبويبات: يفتح الشريط فوق ويركّز على كود العينة */
+function openSampleBar(){
+  try{ document.body.classList.remove('bar-collapsed'); }catch(e){}
+  try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
+  setTimeout(function(){ var c=$('code'); if(c){ try{ c.focus(); if(c.select) c.select(); }catch(e){} } },300);
+}
+/* «تظهر في»: أي تبويبات تاخد بيانات المشروع والكود والظروف البيئية */
+function setShowTab(t,on){
+  ST.show=Object.assign({},ST.show||{}); ST.show[t]=!!on;
+  clearMarks(); applyToAll();
+  flash(on?('هتظهر في تبويب «'+TAB_NAME[t]+'»'):('مش هتظهر في تبويب «'+TAB_NAME[t]+'»'));
+}
+const TAB_NAME={gradation:'التدرج',atterberg:'أتربيرج',proctor:'البروكتور',d854:'D854',c127:'C127'};
+function syncShowUI(){
+  document.querySelectorAll('[data-show]').forEach(function(el){
+    const t=el.getAttribute('data-show');
+    el.checked=(ST.show&&ST.show[t]===false)?false:true;
+  });
+}
 
 /* ── طي/فتح شريط بيانات العينة ── */
 function updateMini(){
@@ -1026,7 +1068,7 @@ function diffForm(t){
   /* حقول بيانات العينة بتتكتب تلقائياً وقت الفتح، مش محتاجة تتخزن مع كل عينة */
   const meta={};
   const fr=FRAMES[t];
-  if(fr) ['code','proj','client','date'].forEach(k=>(fr[k]||[]).forEach(id=>{ meta[id]=1; }));
+  if(fr) ['code','proj','client','date','recv','test','tech','consultant'].forEach(k=>(fr[k]||[]).forEach(id=>{ meta[id]=1; }));
   const bmap={};
   base.split('\u0002').forEach(p=>{ const i=p.indexOf('\u0001'); if(i>0) bmap[p.slice(0,i)]=p.slice(i+1); });
   const out=[], seen={};
@@ -1174,6 +1216,8 @@ function saveCurrentSample(){
       date: $('date').value,
       client: $('client').value.trim(),
       project: $('proj').value.trim(),
+      testDate: ST.testDate||'', tech: ST.tech||'', consultant: ST.consultant||'',
+      show: Object.assign({},ST.show||{}),
       t: currentStatus(),
       req: {g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c},
       f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor')),
@@ -1198,7 +1242,12 @@ function openSample(id){
   const arr=logRead(), s=arr.find(x=>x.id===id);
   if(!s) return;
   $('code').value=s.code||''; $('proj').value=s.project||''; $('client').value=s.client||''; $('date').value=s.date||'';
-  ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||''};
+  if($('testDate')) $('testDate').value=s.testDate||'';
+  if($('techName')) $('techName').value=s.tech||'';
+  if($('consultant')) $('consultant').value=s.consultant||'';
+  ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||'',
+      testDate:s.testDate||'',tech:s.tech||'',consultant:s.consultant||'',show:s.show||{}};
+  try{ syncShowUI(); }catch(e){}
   REQ = s.req ? {g:s.req.g?1:0,a:s.req.a?1:0,p:s.req.p?1:0,c:s.req.c?1:0} : {g:1,a:1,p:1,c:1};
   syncReqUI(); saveReq();
   const KEY={gradation:'g',atterberg:'a',proctor:'p',d854:'sg',c127:'ca'};
@@ -1407,10 +1456,15 @@ function wireInnerSave(t,doc){
     if(s.project) $('proj').value=s.project;
     if(s.client) $('client').value=s.client;
     if(s.date) $('date').value=s.date;
-    ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||''};
+    if(s.testDate && $('testDate')) $('testDate').value=s.testDate;
+    if(s.tech && $('techName')) $('techName').value=s.tech;
+    if(s.consultant && $('consultant')) $('consultant').value=s.consultant;
+    ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||'',
+        testDate:s.testDate||'',tech:s.tech||'',consultant:s.consultant||'',show:s.show||{}};
     if(s.req) REQ={g:s.req.g?1:0,a:s.req.a?1:0,p:s.req.p?1:0,c:s.req.c?1:0};
   }catch(e){}
   syncReqUI();
+  try{ syncShowUI(); }catch(e){}
   if(!$('date').value){
     const d=new Date();
     $('date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
