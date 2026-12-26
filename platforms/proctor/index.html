@@ -466,6 +466,9 @@
     <label>الصفحة (Page)
       <input type="text" id="pageNo1557" value="1 of 1">
     </label>
+    <label>إصدار المواصفة (يظهر في التقرير)
+      <input type="text" id="ed1557" value="ASTM D1557" oninput="applyEd()">
+    </label>
   </div>
 
   <h2 class="title" style="margin-top:14px; font-size:14px;">بيانات المشروع (Project Information)</h2>
@@ -778,7 +781,7 @@
 
   <div class="resultbox" id="resultBox1557">max dry density = -- , OMC = -- %</div>
   <div class="warn" id="fitWarning1557">⚠ أدخل 3 نقاط فحص على الأقل لحساب المنحنى الأمثل ونقطة الذروة بدقة</div>
-  <div class="astm">ASTM D1557</div>
+  <div class="astm"><span class="edText" id="edTxt1557">ASTM D1557</span></div>
 
   <h2 class="title" style="margin-top:22px;">تصحيح الحبيبات الخشنة - ASTM D4718</h2>
   <div class="table-scroll"><table id="d4718Table1557">
@@ -850,6 +853,9 @@
     </label>
     <label>الصفحة (Page)
       <input type="text" id="pageNo698" value="1 of 1">
+    </label>
+    <label>إصدار المواصفة (يظهر في التقرير)
+      <input type="text" id="ed698" value="ASTM D698" oninput="applyEd()">
     </label>
   </div>
 
@@ -1163,7 +1169,7 @@
 
   <div class="resultbox" id="resultBox698">max dry density = -- , OMC = -- %</div>
   <div class="warn" id="fitWarning698">⚠ أدخل 3 نقاط فحص على الأقل لحساب المنحنى الأمثل ونقطة الذروة بدقة</div>
-  <div class="astm">ASTM D698</div>
+  <div class="astm"><span class="edText" id="edTxt698">ASTM D698</span></div>
 
   <h2 class="title" style="margin-top:22px;">تصحيح الحبيبات الخشنة - ASTM D4718</h2>
   <div class="table-scroll"><table id="d4718Table698">
@@ -2538,21 +2544,66 @@ function qlReportChartImage(p){
   var hasData=false;
   try{ hasData=!!(ch&&ch.data&&ch.data.datasets&&ch.data.datasets.some(function(d){return (d.data||[]).length>0;})); }catch(e){}
   if(hasData){
-    var xo=null, yo=null, url=null;
     try{
-      xo=ch.options.scales.x.title.text; yo=ch.options.scales.y.title.text;
-      ch.options.scales.x.title.text='Water Content (%)';
-      ch.options.scales.y.title.text='Dry Density ('+densityUnitLabel(p)+')';
-      ch.options.animation=false;
-      ch.update('none'); ch.resize(); ch.render();
-      url=c.toDataURL('image/png');
-    }catch(e){ url=null; }
-    try{
-      if(xo!=null) ch.options.scales.x.title.text=xo;
-      if(yo!=null) ch.options.scales.y.title.text=yo;
-      ch.update('none'); ch.render();
-    }catch(e){}
-    if(url) return url;
+      var W=1600,H=440;
+      var t=document.createElement('canvas'); t.width=W; t.height=H;
+      var g=t.getContext('2d');
+      g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+      var L=124,R=W-28,T=34,B=H-72,i;
+      var xs=ch.scales.x, ys=ch.scales.y;
+      var xmin=xs.min, xmax=xs.max, ymin=ys.min, ymax=ys.max;
+      var dss=(ch.data.datasets||[]).filter(function(d){return (d.data||[]).length;});
+      function collect(k){var v=[];dss.forEach(function(d){(d.data||[]).forEach(function(p){if(p&&isFinite(p[k]))v.push(p[k]);});});return v;}
+      if(!isFinite(xmin)||!isFinite(xmax)){var vx=collect('x');xmin=Math.min.apply(null,vx);xmax=Math.max.apply(null,vx);}
+      if(!isFinite(ymin)||!isFinite(ymax)){var vy=collect('y');ymin=Math.min.apply(null,vy);ymax=Math.max.apply(null,vy);}
+      if(!(xmax>xmin)){xmax=xmin+1;} if(!(ymax>ymin)){ymax=ymin+1;}
+      var padx=(xmax-xmin)*0.04, pady=(ymax-ymin)*0.06; xmin-=padx; xmax+=padx; ymin-=pady; ymax+=pady;
+      var X=function(v){return L+(R-L)*(v-xmin)/(xmax-xmin);};
+      var Y=function(v){return B-(B-T)*(v-ymin)/(ymax-ymin);};
+      g.strokeStyle='#e5e7eb'; g.lineWidth=1.5;
+      for(i=0;i<=5;i++){var yy=T+(B-T)*i/5; g.beginPath(); g.moveTo(L,yy); g.lineTo(R,yy); g.stroke();}
+      for(i=0;i<=5;i++){var xx=L+(R-L)*i/5; g.beginPath(); g.moveTo(xx,T); g.lineTo(xx,B); g.stroke();}
+      g.strokeStyle='#374151'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(L,T); g.lineTo(L,B); g.lineTo(R,B); g.stroke();
+      g.fillStyle='#374151'; g.font='500 21px Arial';
+      var fd=function(v){var r=(xmax-xmin); return (r<6?v.toFixed(2):(r<40?v.toFixed(1):v.toFixed(0)));};
+      g.textAlign='center';
+      for(i=0;i<=5;i++){var xv=xmin+(xmax-xmin)*i/5; g.fillText(fd(xv),X(xv),B+30);}
+      g.textAlign='right';
+      for(i=0;i<=5;i++){var yv=ymin+(ymax-ymin)*i/5; g.fillText(fd(yv),L-14,Y(yv)+7);}
+      g.textAlign='center'; g.font='600 22px Arial';
+      g.fillText('Water Content (%)',(L+R)/2,B+62);
+      g.save(); g.translate(34,(T+B)/2); g.rotate(-Math.PI/2); g.fillText('Dry Density (g/cm³)',0,0); g.restore();
+      dss.forEach(function(ds){
+        var pts=(ds.data||[]).filter(function(p){return p&&isFinite(p.x)&&isFinite(p.y);});
+        if(!pts.length) return;
+        var col=ds.borderColor; if(typeof col!=='string'||!/^(#|rgb)/.test(col)) col='#2563eb';
+        var dash=(ds.borderDash&&ds.borderDash.length)?ds.borderDash:[];
+        g.strokeStyle=col; g.lineWidth=3.5; g.setLineDash(dash);
+        g.beginPath();
+        pts.forEach(function(p,idx){var px=X(p.x),py=Y(p.y); if(idx===0)g.moveTo(px,py); else g.lineTo(px,py);});
+        g.stroke(); g.setLineDash([]);
+        if(ds.pointRadius!==0){
+          pts.forEach(function(p){g.beginPath(); g.fillStyle=col; g.arc(X(p.x),Y(p.y),6,0,Math.PI*2); g.fill();});
+        }
+      });
+      var lx=L+18, ly=T+26, __solid=0;
+      g.font='500 20px Arial'; g.textAlign='left';
+      dss.forEach(function(ds){
+        var col=ds.borderColor; if(typeof col!=='string'||!/^(#|rgb)/.test(col)) col='#2563eb';
+        var dash=(ds.borderDash&&ds.borderDash.length)?ds.borderDash:[];
+        g.strokeStyle=col; g.lineWidth=3.5; g.setLineDash(dash);
+        g.beginPath(); g.moveTo(lx,ly-6); g.lineTo(lx+42,ly-6); g.stroke(); g.setLineDash([]);
+        g.fillStyle='#374151';
+        var lbl;
+        if(dash.length) lbl='Zero Air Voids (Saturation)';
+        else { __solid++; lbl = (__solid===1?'Compaction Curve':'Corrected Curve (D4718)'); }
+        g.fillText(lbl,lx+52,ly);
+        ly+=28;
+      });
+      var out=t.toDataURL('image/png');
+      if(out && out.length>20000) return out;
+    }catch(eC){}
   }
   var w=820,h=380;
   var t=document.createElement('canvas'); t.width=w; t.height=h;
@@ -3320,11 +3371,21 @@ function qlPrintReport(){
   w.document.close();
 }
 
+function applyEd(){
+  var a=document.getElementById('ed1557'), b=document.getElementById('ed698');
+  var v1=((a&&a.value)||'').trim()||'ASTM D1557';
+  var v2=((b&&b.value)||'').trim()||'ASTM D698';
+  var t1=document.getElementById('edTxt1557'), t2=document.getElementById('edTxt698');
+  if(t1) t1.textContent=v1; if(t2) t2.textContent=v2;
+  try{ localStorage.setItem('ql_ed_p1557',v1); localStorage.setItem('ql_ed_p698',v2); }catch(e){}
+}
 function buildReport1557(){
+  applyEd();
   buildReportGeneric('1557', 'rp', 'ASTM D1557 (Modified Proctor)', '2700 kN-m/m³');
 }
 
 function buildReport698(){
+  applyEd();
   buildReportGeneric('698', 'rp698', 'ASTM D698 (Standard Proctor)', '600 kN-m/m³');
 }
 
@@ -5194,6 +5255,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else init();
 })();
 
+
+try{var _e1=localStorage.getItem('ql_ed_p1557'),_e2=localStorage.getItem('ql_ed_p698');
+ if(_e1&&document.getElementById('ed1557')) document.getElementById('ed1557').value=_e1;
+ if(_e2&&document.getElementById('ed698')) document.getElementById('ed698').value=_e2;
+ if(typeof applyEd==='function') applyEd();}catch(e){}
 </script>
 </body>
 </html>

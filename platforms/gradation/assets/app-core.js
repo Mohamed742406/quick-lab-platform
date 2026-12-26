@@ -706,7 +706,7 @@ function renderChart(){
       zeroline:false,
       tickvals:[100,75,50,37.5,25,19,9.5,4.75,2,1,0.425,0.15,0.075,0.04],
       ticktext:['100','75','50','37.5','25','19','9.5','4.75','2','1','0.425','0.15','0.075','0.04'],
-      tickangle:-45,
+      tickangle:0,
       tickfont:{size:9}
     },
     yaxis:{
@@ -1185,20 +1185,20 @@ function _buildReportChartLayout(data){
     name:''
   };
   const layout={
-    margin:{l:45,r:10,t:15,b:50},
+    margin:{l:52,r:14,t:26,b:52},
     paper_bgcolor:'#fff', plot_bgcolor:'#fafafa',
     xaxis:{
       type:'log', autorange:false, range:[2.18,-1.40],
       gridcolor:'#eee', zeroline:false,
       tickvals:[75,50,25,19,9.5,4.75,2,0.425,0.075],
       ticktext:['75','50','25','19','9.5','4.75','2','0.425','0.075'],
-      tickangle:-45, tickfont:{size:8},
-      title:{text:'Particle Size (mm)',font:{size:9}}
+      tickangle:0, tickfont:{size:11},
+      title:{text:'Particle Size (mm)',font:{size:10}}
     },
     yaxis:{
-      range:[-6,110], gridcolor:'#eee', zeroline:true,
-      tickfont:{size:8},
-      title:{text:'% Passing',font:{size:9}}
+      range:[-6,112], gridcolor:'#eee', zeroline:true,
+      tickfont:{size:11},
+      title:{text:'% Passing',font:{size:10}}
     },
     shapes:[...vShapes,...hShapes],
     showlegend:false
@@ -1724,7 +1724,7 @@ function s1_renderChart(){
     title:{text:(window.innerWidth<600?'':'Grain Size Distribution Curve — Single Separation'),font:{size:13,color:'#333'},x:0.5,xanchor:'middle'},
     xaxis:{title:{text:'Particle Size (mm)',font:{size:11}},type:'log',autorange:false,range:[2.18,-1.40],gridcolor:'#eee',zeroline:false,
       tickvals:[100,75,50,37.5,25,19,9.5,4.75,2,0.425,0.15,0.075],
-      ticktext:['100','75','50','37.5','25','19','9.5','4.75','2','0.425','0.15','0.075'],tickangle:-45,tickfont:{size:9}},
+      ticktext:['100','75','50','37.5','25','19','9.5','4.75','2','0.425','0.15','0.075'],tickangle:0,tickfont:{size:9}},
     yaxis:{title:{text:'% Passing',font:{size:11}},range:[-6,110],gridcolor:'#eee',zeroline:true,zerolinecolor:'#ccc'},
     shapes:[...vShapes,...hShapes,...dxOvS1.shapes],
     annotations:[...annot,...datAnnot,...dxOvS1.annotations],
@@ -2046,11 +2046,12 @@ function ss_calculate(){
   /* Gradation check */
   const cuOkG = !isNaN(ssCu)&&ssCu>=4 &&!isNaN(ssCc)&&ssCc>=1&&ssCc<=3;
   const cuOkS = !isNaN(ssCu)&&ssCu>=6 &&!isNaN(ssCc)&&ssCc>=1&&ssCc<=3;
-  const gradTxt = (isNaN(ssCu)||isNaN(ssCc)) ? 'N/A — أدخل بيانات كافية'
+  const gradTxt = (isNaN(ssCu)||isNaN(ssCc)) ? 'N/A — insufficient data (D10/D30/D60)'
                 : v2CuLabel(ssCu,ssCc,_ssGradData);
   const gradEl = document.getElementById('ss_gradcheck');
   if(gradEl){
     gradEl.textContent = gradTxt;
+    gradEl.title = 'أدخل بيانات كافية (D10/D30/D60)';
     gradEl.style.color = gradTxt.includes('Well') ? '#1F6B3A' : '#c62828';
   }
 
@@ -2199,7 +2200,7 @@ function ss_renderChart(){
     xaxis:{type:'log',autorange:false,range:[2.18,-1.40],gridcolor:'#eee',zeroline:false,
       tickvals:[75,50,25,19,9.5,4.75,2,0.425,0.15,0.075],
       ticktext:['75','50','25','19','9.5','No.4','No.10','No.40','No.100','No.200'],
-      tickangle:-45,tickfont:{size:9},title:{text:'Particle Size (mm)',font:{size:11}}},
+      tickangle:0,tickfont:{size:9},title:{text:'Particle Size (mm)',font:{size:11}}},
     yaxis:{range:[-5,110],gridcolor:'#eee',zeroline:true,tickfont:{size:10},
       title:{text:'% Passing',font:{size:11}}},
     shapes:[...vShapes,...hShapes,...dxOv.shapes],

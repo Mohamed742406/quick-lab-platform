@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الكثافة النوعية لحبيبات التربة — ASTM D854-14</title>
+<style>
+  :root{
+    --navy:#14213d; --blue:#1d4e89; --green:#1f8a5f; --gold:#c98a1f;
+    --bg:#f4f6f9; --thead:#e6ecf5; --zebra:#f6f8fb; --border:#ccd6e4; --muted:#5b7a9d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:0;font-family:'Tahoma','Segoe UI',sans-serif;background:var(--bg);color:var(--navy);direction:rtl}
+  .topbar{background:var(--navy);padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  .topbar button{background:var(--blue);color:#fff;border:none;border-radius:14px;padding:6px 12px;font-size:12px;cursor:pointer}
+  .topbar button.active{background:var(--green);font-weight:bold}
+  .container{max-width:760px;margin:10px auto;padding:0 6px 30px}
+  h2.title{text-align:center;color:var(--navy);margin:10px 0 4px;font-size:18px}
+  .subtitle{text-align:center;color:var(--muted);font-size:11.5px;margin:0 0 10px}
+  .card{background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.14);padding:10px 12px;margin-bottom:12px}
+  .badge{display:inline-block;background:var(--blue);color:#fff;border-radius:8px;padding:6px 14px;font-weight:900;font-size:18px}
+  .badge.aashto{background:#8b4500}
+  .bname{font-size:13.5px;font-weight:700;margin-top:6px}
+  .note{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.7}
+  table{width:100%;border-collapse:collapse;background:#fff;margin-bottom:10px;border-radius:6px;overflow:hidden}
+  th,td{border:1px solid #d9e1ec;padding:6px 4px;text-align:center;font-size:12px}
+  thead th{background:var(--navy);color:#fff;font-size:12.5px}
+  tbody tr:nth-child(even){background:var(--zebra)}
+  tbody th{background:var(--thead);text-align:right;padding-right:8px;font-size:12px;width:45%}
+  .empty{color:var(--muted);text-align:center;padding:18px 6px;font-size:12.5px}
+  .chartbox{background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.12);padding:6px;margin-bottom:12px}
+  .chartbox svg{display:block;width:100%;height:auto}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px}
+  input,select{width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;background:#fff;color:var(--navy)}
+  .row{margin-bottom:8px}
+  .res{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .res .box{background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+  .res .box b{display:block;font-size:20px;color:var(--green);margin-top:2px}
+  .res .box span{font-size:11px;color:var(--muted)}
+  .warn{background:#fff4e5;border:1px solid #f0c37a;color:#8a5a00;border-radius:8px;padding:8px 10px;font-size:11.5px;margin-top:8px}
+  .ok{background:#e9f7f0;border:1px solid #9fd8bb;color:#166b45;border-radius:8px;padding:8px 10px;font-size:11.5px;margin-top:8px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .btns button{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .btns button.sec{background:#6b7f99}
+  #reportD854{display:none}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="active">D854</button>
+  <button onclick="demo()">بيانات تجريبية</button>
+  <button onclick="calcAll()">احسب</button>
+</div>
+<div class="container">
+  <h2 class="title">الكثافة النوعية لحبيبات التربة — Specific Gravity of Soil Solids</h2>
+  <p class="subtitle">ASTM D854-14 · الدورق (Pycnometer) · تصحيح لـ20°م</p>
+
+  <input type="hidden" id="projName854"><input type="hidden" id="clientName854">
+  <div class="card">
+    <div class="bname">1) معايرة الدورق — بند 8.1 و8.8</div>
+    <div class="grid3">
+      <div class="row"><label>كتلة الدورق الجاف Mp (جم)</label><input id="mp" type="number" step="0.01" value="150.21"></div>
+      <div class="row"><label>حجم الدورق المعاير Vp (مل)</label><input id="vp" type="number" step="0.01" value="250.02"></div>
+      <div class="row"><label>حرارة المعايرة (°م)</label><input id="tc" type="number" step="0.1" value="23.0"></div>
+    </div>
+    <div class="grid3">
+      <div class="row"><label>كتلة الدورق+الماء عند المعايرة Mpw,c (جم)</label><input id="mpwc" type="number" step="0.01" value="399.62"></div>
+      <div class="row"><label>انحراف الحجم المسموح (مل) — بند 8.8</label><input id="smax" type="number" step="0.01" value="0.05"></div>
+      <div class="row"><label>انحراف الكتلة المسموح (جم) — بند 8.1</label><input id="smaxm" type="number" step="0.01" value="0.02"></div>
+    </div>
+    <div id="calBox" class="note">Vp المحسوب من Mpw,c بيظهر هنا لو أدخلت قراءة المعايرة.</div>
+  </div>
+
+  <div class="card">
+    <div class="bname">2) بيانات الاختبار — بند 8 و9</div>
+    <div class="grid3">
+      <div class="row"><label>حرارة الاختبار T (°م)</label><input id="t" type="number" step="0.1" value="25.5"></div>
+      <div class="row"><label>كتلة الحبيبات الجافة Ms (جم)</label><input id="ms" type="number" step="0.01" value="50.15"></div>
+      <div class="row"><label>الدورق+التربة+الماء Mpws,t (جم)</label><input id="mpws" type="number" step="0.01" value="430.66"></div>
+    </div>
+    <div class="grid3">
+      <div class="row"><label>نسبة المحجوز على 4.75 مم R % (اختياري — بند 10.4)</label><input id="R" type="number" step="0.1" value="0"></div>
+      <div class="row"><label>كثافة المحجوز G1@20 من C127 (اختياري)</label><input id="g1" type="number" step="0.01" value=""></div>
+      <div class="row"><label>رقم العينة</label><input id="sno" type="text" value="S-001"></div>
+    </div>
+    <div class="grid3">
+      <div class="row"><label>إصدار المواصفة (يظهر في عنوان التقرير)</label><input id="ed" type="text" value="D854-14" oninput="setEd()"></div>
+    </div>
+    <div class="grid3">
+      <div class="row"><label>تاريخ الاستلام</label><input id="dr" type="date"></div>
+      <div class="row"><label>تاريخ الاختبار</label><input id="dt" type="date"></div>
+      <div class="row"><label>درجة الحرارة (°م)</label><input id="temp" type="number" step="0.1" placeholder="مثال: 24.0"></div>
+    </div>
+    <div class="grid3">
+      <div class="row"><label>الرطوبة (%)</label><input id="hum" type="number" step="1" placeholder="مثال: 55"></div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button onclick="calcAll()">احسب النتيجة</button>
+    <button class="sec" onclick="demo()">بيانات تجريبية</button>
+  </div>
+
+  <div class="card">
+    <div class="bname">النتيجة</div>
+    <div class="res" id="resBox">
+      <div class="box"><span>الوزن النوعي عند 20°م G@20</span><b id="rG">—</b></div>
+      <div class="box"><span>عند حرارة الاختبار Gt</span><b id="rGt">—</b></div>
+      <div class="box"><span>معامل الحرارة K</span><b id="rK">—</b></div>
+      <div class="box"><span>المتوسط الموزون (مع حصى)</span><b id="rGavg">—</b></div>
+    </div>
+    <div id="msgBox"></div>
+  </div>
+</div>
+
+<section id="reportD854" dir="ltr" style="width:100%;box-sizing:border-box;background:#fff;padding:10px 12px;font-family:Tahoma,Arial,sans-serif;color:#111827">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #14213d;padding-bottom:6px;margin-bottom:8px">
+    <div>
+      <div style="font-size:19px;font-weight:bold;letter-spacing:.3px">SPECIFIC GRAVITY OF SOIL SOLIDS</div>
+      <div style="font-size:12px;color:#444">ASTM <span class="edText">D854-14</span> — Standard Test Methods for Specific Gravity of Soil Solids by Water Pycnometer</div>
+    </div>
+    <div style="font-size:12px;text-align:right;line-height:1.6">
+      <div>Report No.: <span id="rpNo">—</span></div>
+      <div>Sample No.: <span id="rpSample">—</span></div>
+      <div>Date: <span id="rpDate">—</span></div>
+    </div>
+  </div>
+
+  <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px">1. PROJECT INFORMATION</div>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
+    <tr>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px;width:16%">Client</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpClient">—</td>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px;width:16%">Project</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpProject">—</td>
+    </tr>
+    <tr>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Location</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpLoc">—</td>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Sample type</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpType">Disturbed</td>
+    </tr>
+    <tr>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Date received</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpDR" style="white-space:nowrap">—</td>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Test date</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpDT" style="white-space:nowrap">—</td>
+    </tr>
+    <tr>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Temperature (&deg;C)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpTemp">—</td>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Humidity (%)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpHum">—</td>
+    </tr>
+  </table>
+
+  <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px">2. APPARATUS CALIBRATION — <span class="edText">D854-14</span></div>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
+    <tr>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Mass of dry pycnometer, Mp (g)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpMp">—</td>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Calibrated volume, Vp (mL)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpVp">—</td>
+    </tr>
+    <tr>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Calibration temperature (°C)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpTc">—</td>
+      <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Density of water at Tc, &rho;w (g/mL)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpRw">—</td>
+    </tr>
+  </table>
+
+  <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px">3. TEST DATA AND CALCULATION — <span class="edText">D854-14</span></div>
+  <div class="rpt-grow">
+  <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
+    <thead><tr style="background:#14213d;color:#fff">
+      <th style="border:1px solid #ccd6e4;padding:6px 9px">Step</th><th style="border:1px solid #ccd6e4;padding:6px 9px">Item</th>
+      <th style="border:1px solid #ccd6e4;padding:6px 9px">Symbol / equation</th><th style="border:1px solid #ccd6e4;padding:6px 9px">Value</th>
+    </tr></thead>
+    <tbody>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">1</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Test temperature</td><td style="border:1px solid #ccd6e4;padding:6px 9px">T</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpT">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">2</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Density of water at test temperature</td><td style="border:1px solid #ccd6e4;padding:6px 9px">&rho;w,t = 1.000340382 &minus; 7.77&times;10&#8315;&#8310;T &minus; 4.95&times;10&#8315;&#8310;T&sup2;</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpRwt">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">3</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Mass of pycnometer and water at T</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Mpw,t = Mp + Vp&middot;&rho;w,t</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpMpwt">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">4</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Mass of oven-dry soil</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Ms</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpMs">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">5</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Mass of pycnometer, soil and water at T</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Mpws,t</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpMpws">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">6</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Mass of water displaced by the soil</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Mw = Mpw,t &minus; (Mpws,t &minus; Ms)</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpMw">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">6a</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Volume of soil solids</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Vs = Mw / &rho;w,t</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpVs">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">6b</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Density of soil solids</td><td style="border:1px solid #ccd6e4;padding:6px 9px">&rho;s = Ms / Vs</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpRhos">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">7</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Specific gravity at test temperature</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Gt = Ms / (Mpw,t &minus; (Mpws,t &minus; Ms))</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpGt">—</td></tr>
+      <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">8</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Temperature coefficient at T</td><td style="border:1px solid #ccd6e4;padding:6px 9px">K = &rho;w,t / 0.9982063 &nbsp;(Table 2)</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpK">—</td></tr>
+      <tr style="background:#eef3fa;font-weight:bold"><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center">9</td><td style="border:1px solid #ccd6e4;padding:6px 9px">Specific gravity at 20 &deg;C</td><td style="border:1px solid #ccd6e4;padding:6px 9px">G@20&deg;C = K &times; Gt</td><td style="border:1px solid #ccd6e4;padding:6px 9px;text-align:center" id="rpG20">—</td></tr>
+      <tr><td colspan="4" style="border:1px solid #ccd6e4;padding:6px 9px;vertical-align:top;height:34px"><b>Notes:</b><div style="border-bottom:1px solid #cbd5e1;height:20px;margin-top:8px"></div><div style="border-bottom:1px solid #cbd5e1;height:20px"></div></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div id="rpOversizeBlock" style="display:none">
+    <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px">4. SOIL CONTAINING OVERSIZE PARTICLES — <span class="edText">D854-14</span></div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
+      <tr>
+        <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Percent retained on 4.75 mm, R (%)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpR">—</td>
+        <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Percent passing, P (%)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpP">—</td>
+      </tr>
+      <tr>
+        <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">G1@20&deg;C of the retained part (ASTM C127)</th><td style="border:1px solid #ccd6e4;padding:6px 9px" id="rpG1">—</td>
+        <th style="border:1px solid #ccd6e4;background:#f4f6f9;text-align:left;padding:6px 9px">Gavg@20&deg;C = 1 / (R/(100&middot;G1) + P/(100&middot;G2))</th><td style="border:1px solid #ccd6e4;padding:6px 9px;font-weight:bold" id="rpGavg">—</td>
+      </tr>
+    </table>
+  </div>
+
+  <div style="background:#e6ecf5;border-left:4px solid #14213d;padding:5px 9px;font-size:12px;font-weight:bold;margin-bottom:4px"><span id="rpRemNo">4</span>. REMARKS AND STANDARD REFERENCES</div>
+  <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:8px">
+    <tr><td style="border:1px solid #ccd6e4;padding:6px 9px;line-height:1.55;text-align:left">
+      <div>Reported to the nearest 0.01. Repeatability of the pycnometer mass within 0.02 g and of the calibrated volume within 0.05 mL.</div>
+      <div>Density of water and temperature coefficient from Table 2 (&rho;w = 1.000340382 &minus; 7.77&times;10&#8315;&#8310;T &minus; 4.95&times;10&#8315;&#8310;T&sup2; ; K = &rho;w / 0.9982063), after CRC Handbook of Chemistry and Physics, 74th ed., 1993&ndash;1994.</div>
+      <div>Oversize relative density G1 determined in accordance with ASTM C127.</div>
+    </td></tr>
+  </table>
+
+  <table style="width:100%;border-collapse:collapse;font-size:12px">
+    <tr>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:33%"><b>Tested by</b><div style="height:14px"></div>Name: ______________________</td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:33%"><b>Checked by</b><div style="height:14px"></div>Name: ______________________</td>
+      <td style="border:1px solid #ccd6e4;padding:4px 6px;width:34%"><b>Approved by</b><div style="height:14px"></div>Name: ______________________</td>
+    </tr>
+  </table>
+</section>
+
+<script>
+const BRIDGE='qlp_bridge_v1';
+const num=id=>{const v=parseFloat(document.getElementById(id).value);return isFinite(v)?v:NaN;};
+const setT=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+function rw(T){ return 1.000340382 - 7.77e-6*T - 4.95e-6*T*T; }
+function kOf(T){ return rw(T)/0.9982063; }
+function f(x,n){ return isFinite(x)?x.toFixed(n):'—'; }
+
+let R={};
+function calcAll(){
+  const mp=num('mp'), vpIn=num('vp'), mpwc=num('mpwc'), tc=num('tc');
+  const T=num('t'), Ms=num('ms'), Mpws=num('mpws');
+  const RwT=rw(T), K=kOf(T);
+  let vp=vpIn, calMsg='';
+  const smax=isFinite(num('smax'))?num('smax'):0.05;
+  if(isFinite(mpwc)&&isFinite(mp)&&isFinite(tc)){
+    const rwc=rw(tc), vpCal=(mpwc-mp)/rwc;
+    if(!isFinite(vp)) vp=vpCal;
+    const dev=Math.abs(vpCal-vp);
+    calMsg=(dev<=smax)
+      ? 'Vp المحسوب من المعايرة = '+vpCal.toFixed(2)+' مل، والفرق عن Vp المدخل '+dev.toFixed(2)+' مل — داخل الحد 8.8 ('+smax+' مل) ✓'
+      : 'تحذير: Vp المحسوب من المعايرة = '+vpCal.toFixed(2)+' مل، والفرق عن Vp المدخل '+dev.toFixed(2)+' مل — أكبر من الحد 8.8 ('+smax+' مل)';
+  }
+  const Mpwt = mp + vp*RwT;
+  const Mw = Mpwt - (Mpws - Ms);
+  const Gt = Ms/Mw;
+  const G20 = K*Gt;
+  const Rr=num('R'), G1=num('g1');
+  let Gavg=NaN;
+  if(isFinite(Rr)&&Rr>0&&isFinite(G1)&&G1>0){
+    const P=100-Rr;
+    Gavg = 1/( Rr/(100*G1) + P/(100*G20) );
+  }
+  R={mp,vp,tc,mpwc,T,Ms,Mpws,RwT,K,Mpwt,Mw,Gt,G20,R:Rr,G1,Gavg,
+     g20:Math.round(G20*100)/100, gt:Math.round(Gt*1000)/1000};
+
+  setT('rG',isFinite(G20)?G20.toFixed(2):'—');
+  setT('rGt',f(Gt,3)); setT('rK',f(K,5)); setT('rGavg',isFinite(Gavg)?Gavg.toFixed(2):'—');
+  document.getElementById('calBox').textContent = calMsg || 'Vp المحسوب من Mpw,c بيظهر هنا لو أدخلت قراءة المعايرة.';
+  const mb=document.getElementById('msgBox');
+  if(isFinite(G20)&&(G20<2.4||G20>2.9)) mb.innerHTML='<div class="warn">النتيجة خارج المدى المتوقع لحبيبات التربة (2.4–2.9) — راجع الأوزان.</div>';
+  else mb.innerHTML='<div class="ok">G@20°C = '+G20.toFixed(2)+' — تقرير لأقرب 0.01 (بند 11.2.8).</div>';
+  fillReport();
+  try{
+    const b=JSON.parse(localStorage.getItem(BRIDGE)||'{}');
+    b.sg={g20:R.g20,gt:R.gt,k:K,t:T,ms:Ms,mw:Mw,rw:RwT,vp:vp,mp:mp,gavg:isFinite(Gavg)?Gavg:null,R:isFinite(Rr)?Rr:null,g1:isFinite(G1)?G1:null};
+    localStorage.setItem(BRIDGE,JSON.stringify(b));
+  }catch(e){}
+  return R;
+}
+function setEd(){
+  var el=document.getElementById('ed'); var v=(el&&el.value||'').trim()||'D854-14';
+  var q=document.querySelectorAll('#reportD854 .edText');
+  for(var i=0;i<q.length;i++) q[i].textContent=v;
+  try{ localStorage.setItem('ql_ed_d854',v); }catch(e){}
+}
+function fillReport(){
+  const g=id=>document.getElementById(id);
+  setEd();
+  const S=(id,v)=>{const el=g(id); if(el) el.textContent=v;};
+  S('rpSample',(g('sno')||{}).value||'—');
+  S('rpNo',(g('sno')||{}).value||'—');
+  S('rpClient',(g('clientName854')||{}).value||'—');
+  S('rpProject',(g('projName854')||{}).value||'—');
+  S('rpDate',new Date().toLocaleDateString('en-GB'));
+  var _gv=function(id){var e=g(id); return e&&e.value?e.value:'—';};
+  var _fd=function(v){ if(!v||v==='—') return '—'; var t=new Date(v); return isNaN(t)?v:t.toLocaleDateString('en-GB'); };
+  S('rpDR',_fd(_gv('dr'))); S('rpDT',_fd(_gv('dt')));
+  S('rpTemp',_gv('temp')); S('rpHum',_gv('hum'));
+  S('rpMp',f(R.mp,2)); S('rpVp',f(R.vp,2)); S('rpTc',f(R.tc,1)); S('rpRw',f(rw(R.tc),5));
+  S('rpT',f(R.T,1)); S('rpRwt',f(R.RwT,5)); S('rpMpwt',f(R.Mpwt,2)); S('rpMs',f(R.Ms,2));
+  S('rpMpws',f(R.Mpws,2)); S('rpMw',f(R.Mw,2)); S('rpGt',f(R.Gt,3)); S('rpK',f(R.K,5));
+  var Vs=R.Mw/R.RwT, rhos=R.Ms/Vs;
+  S('rpVs',f(Vs,2)+' mL'); S('rpRhos',f(rhos,3)+' g/cm\u00B3');
+  S('rpG20',f(R.G20,2));
+  const ob=g('rpOversizeBlock');
+  var showOv=isFinite(R.R)&&R.R>0&&isFinite(R.Gavg);
+  if(showOv){ ob.style.display='block'; S('rpR',f(R.R,1)); S('rpP',f(100-R.R,1)); S('rpG1',f(R.G1,2)); S('rpGavg',f(R.Gavg,2)); }
+  else ob.style.display='none';
+  S('rpRemNo', showOv?'5':'4');
+}
+function demo(){
+  document.getElementById('mp').value='150.21';
+  document.getElementById('vp').value='250.02';
+  document.getElementById('tc').value='23.0';
+  document.getElementById('mpwc').value='399.62';
+  document.getElementById('t').value='25.5';
+  document.getElementById('ms').value='50.15';
+  document.getElementById('mpws').value='430.66';
+  document.getElementById('R').value='0';
+  document.getElementById('g1').value='';
+  calcAll();
+}
+window.addEventListener('load',()=>{ try{calcAll();}catch(e){} });
+</script>
+</body>
+</html>

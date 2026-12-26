@@ -1475,6 +1475,10 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
           <input class="form-control" id="reportNum" type="text" oninput="updateReport()">
         </div>
         <div class="field-group">
+          <label class="field-label">إصدار المواصفة (يظهر في التقرير)</label>
+          <input class="form-control" id="edAt" type="text" value="ASTM D4318" oninput="applyEdAt()">
+        </div>
+        <div class="field-group">
           <label class="field-label"><span data-i18n="lbl_client">اسم العميل / المقاول</span></label>
           <input class="form-control" id="clientName" type="text" oninput="updateReport()">
         </div>
@@ -2048,7 +2052,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
       <div class="rpt-header-top">
         <div class="rpt-title-cell">
           <div class="rpt-subtitle">ATTERBERG LIMITS TEST REPORT</div>
-          <div class="rpt-std">ASTM D4318 — Standard Test Methods for Liquid Limit, Plastic Limit, and Plasticity Index of Soils</div>
+          <div class="rpt-std"><span class="edText" id="edTxtAt">ASTM D4318</span> — Standard Test Methods for Liquid Limit, Plastic Limit, and Plasticity Index of Soils</div>
         </div>
         <div class="rpt-meta-cell">
           <div class="rpt-meta-row"><span>Form No.:</span><span id="rpt_formNo">ATT-01</span></div>
@@ -2212,7 +2216,7 @@ input.cal-warn-input    { border-color: #f59e0b !important; background: #fffbeb 
     <div class="rpt-results-box">
       <!-- NP DECLARATION BANNER — shown only when NP is declared -->
       <div id="rpt_npBanner" style="display:none;border:2.5px solid #dc2626;border-radius:6px;background:linear-gradient(135deg,#fff5f5,#fef2f2);margin-bottom:8px;padding:12px 16px;text-align:center;">
-        <div style="font-size:9px;font-weight:700;color:#7f1d1d;letter-spacing:1px;margin-bottom:4px;">NON-PLASTIC DECLARATION — ASTM D4318 §3.1.8</div>
+        <div style="font-size:9px;font-weight:700;color:#7f1d1d;letter-spacing:1px;margin-bottom:4px;">NON-PLASTIC DECLARATION — ASTM D4318</div>
         <div id="rpt_npBannerText" style="font-size:14px;font-weight:800;color:#dc2626;font-family:Arial,sans-serif;letter-spacing:0.5px;line-height:1.5;"></div>
         <div id="rpt_npBannerReason" style="font-size:8px;color:#7f1d1d;margin-top:4px;font-style:italic;"></div>
         <div id="rpt_npBannerTech" style="font-size:8px;color:#991b1b;margin-top:3px;"></div>
@@ -3607,7 +3611,14 @@ function buildPlasticityChart(canvas, llVal, plVal, isLarge) {
 /* ==============================================================
    UPDATE REPORT — Syncs all fields to Final Report tab
    ============================================================== */
+function applyEdAt(){
+  var el=document.getElementById('edAt');
+  var v=((el&&el.value)||'').trim()||'ASTM D4318';
+  var t=document.getElementById('edTxtAt'); if(t) t.textContent=v;
+  try{ localStorage.setItem('ql_ed_at',v); }catch(e){}
+}
 function updateReport() {
+  applyEdAt();
   if (resultsLocked) return; // Don't update report when locked
 
   _updating = true;

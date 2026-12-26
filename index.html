@@ -47,8 +47,10 @@
   <button data-t="gradation" onclick="show('gradation')">2 · التدرج D6913</button>
   <button data-t="atterberg" onclick="show('atterberg')">3 · أتربيرج D4318</button>
   <button data-t="proctor" onclick="show('proctor')">4 · البروكتور D1557/D698</button>
-  <button data-t="classification" onclick="show('classification')">5 · التصنيف</button>
-  <button data-t="log" onclick="show('log')">6 · سجل العينات</button>
+  <button data-t="d854" onclick="show('d854')">5 · الكثافة النوعية D854</button>
+  <button data-t="c127" onclick="show('c127')">6 · الركام الخشن C127</button>
+  <button data-t="classification" onclick="show('classification')">7 · التصنيف</button>
+  <button data-t="log" onclick="show('log')">8 · سجل العينات</button>
 </nav>
 <div class="stepper off" id="stepper">
   <button class="stp" data-s="1" onclick="gotoStep(1)"><b>١</b><span>إدخال</span></button>
@@ -65,7 +67,7 @@
     <button class="btn primary" onclick="saveFromTab('summary')">حفظ في السجل</button>
     <span class="savemark" id="mark-summary">— لم تُحفظ بعد</span>
     <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
-    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور والكثافة النوعية والركام الخشن</span>
   </div>
     <div class="card">
       <h2>ملخص العينة <span class="sub" id="sumCode">—</span></h2>
@@ -109,6 +111,8 @@
       <label><input type="checkbox" id="rptG" onchange="rptToggle('g',this.checked)"> التدرج D6913</label>
       <label><input type="checkbox" id="rptA" onchange="rptToggle('a',this.checked)"> الأتربيرج D4318</label>
       <label><input type="checkbox" id="rptP" onchange="rptToggle('p',this.checked)"> البروكتور D1557/D698</label>
+      <label><input type="checkbox" id="rptS" onchange="rptToggle('s',this.checked)"> الكثافة النوعية D854</label>
+      <label><input type="checkbox" id="rptC" onchange="rptToggle('c',this.checked)"> الركام الخشن C127</label>
     </div>
     <div class="rpt-style">
       <span>نمط التقرير:</span>
@@ -163,7 +167,7 @@
     <button class="btn primary" onclick="saveFromTab('gradation')">حفظ في السجل</button>
     <span class="savemark" id="mark-gradation">— لم تُحفظ بعد</span>
     <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
-    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور والكثافة النوعية والركام الخشن</span>
   </div>
 <iframe id="f-gradation" src="platforms/gradation/index.html" title="التدرج D6913"></iframe></section>
   <section class="pane hasbar" id="p-atterberg">
@@ -171,7 +175,7 @@
     <button class="btn primary" onclick="saveFromTab('atterberg')">حفظ في السجل</button>
     <span class="savemark" id="mark-atterberg">— لم تُحفظ بعد</span>
     <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
-    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور والكثافة النوعية والركام الخشن</span>
   </div>
 <iframe id="f-atterberg" src="platforms/atterberg/index.html" title="أتربيرج D4318"></iframe></section>
   <section class="pane hasbar" id="p-proctor">
@@ -179,15 +183,31 @@
     <button class="btn primary" onclick="saveFromTab('proctor')">حفظ في السجل</button>
     <span class="savemark" id="mark-proctor">— لم تُحفظ بعد</span>
     <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
-    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور والكثافة النوعية والركام الخشن</span>
   </div>
 <iframe id="f-proctor" src="platforms/proctor/index.html" title="البروكتور D1557/D698"></iframe></section>
+  <section class="pane hasbar" id="p-d854">
+  <div class="savebar">
+    <button class="btn primary" onclick="saveFromTab('d854')">حفظ في السجل</button>
+    <span class="savemark" id="mark-d854">— لم تُحفظ بعد</span>
+    <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
+    <span class="savetip">الكثافة النوعية لحبيبات التربة — النتيجة (G@20) بتتسحب أوتوماتيك لمنحنى التشبع في تبويب البروكتور.</span>
+  </div>
+<iframe id="f-d854" src="platforms/d854/index.html" title="الكثافة النوعية D854"></iframe></section>
+  <section class="pane hasbar" id="p-c127">
+  <div class="savebar">
+    <button class="btn primary" onclick="saveFromTab('c127')">حفظ في السجل</button>
+    <span class="savemark" id="mark-c127">— لم تُحفظ بعد</span>
+    <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
+    <span class="savetip">الكثافة النوعية والامتصاص للركام الخشن — النتيجة (OD) بتتسحب أوتوماتيك لتصحيح D4718 في تبويب البروكتور.</span>
+  </div>
+<iframe id="f-c127" src="platforms/c127/index.html" title="الركام الخشن C127"></iframe></section>
   <section class="pane hasbar" id="p-classification">
   <div class="savebar">
     <button class="btn primary" onclick="saveFromTab('classification')">حفظ في السجل</button>
     <span class="savemark" id="mark-classification">— لم تُحفظ بعد</span>
     <button class="btn ghost" onclick="newSample()" title="يفرّغ قراءات التبويبات ويبدأ عينة جديدة (السجل المحفوظ مايتأثرش)">عينة جديدة</button>
-    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور</span>
+    <span class="savetip">بيحفظ العينة الحالية بكل قراءاتها من التدرج وأتربيرج والبروكتور والكثافة النوعية والركام الخشن</span>
   </div>
 <iframe id="f-classification" src="platforms/classification/index.html" title="التصنيف"></iframe></section>
 </main>

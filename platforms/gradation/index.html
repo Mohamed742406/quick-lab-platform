@@ -837,7 +837,7 @@
           </td>
           <td style="text-align:center;vertical-align:middle">
             <div style="font-size:11pt;font-weight:900;color:#4a1a8a;letter-spacing:.5px">SOIL GRADATION REPORT</div>
-            <div id="rpt_header_subtitle" style="font-size:8pt;font-weight:700;color:#333;margin-top:1mm">ASTM D6913-17 — Composite Sieving / Double Separation</div>
+            <div id="rpt_header_subtitle" style="font-size:8pt;font-weight:700;color:#333;margin-top:1mm"><span id="edTxtGrad">ASTM D6913-17</span> — Composite Sieving / Double Separation</div>
             <div style="font-size:7pt;color:#666;margin-top:0.5mm"></div>
           </td>
           <td style="width:30%;text-align:left;font-size:7pt;color:#666;vertical-align:top">
@@ -1346,5 +1346,13 @@ function __ppBarWin(w){
 </script>
 <script src="assets/app-checks.js"></script>
 <script src="assets/app-log.js"></script>
+<script>
+(function(){
+  function upd(){var m=document.getElementById('methodUsed'),t=document.getElementById('edTxtGrad');
+    if(t) t.textContent=((m&&m.value)||'').trim()||'ASTM D6913-17';}
+  document.addEventListener('DOMContentLoaded',function(){var m=document.getElementById('methodUsed'); if(m){m.addEventListener('input',upd); m.addEventListener('change',upd);} upd();});
+  window.__edGrad=upd; setTimeout(upd,600);
+})();
+</script>
 </body>
 </html>

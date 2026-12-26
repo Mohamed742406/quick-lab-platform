@@ -400,7 +400,8 @@ function _getReportData(mode){
   const dIds = mode==='double'?['d10_val','d30_val','d60_val','cu_val','cc_val','cucc_check']:
                mode==='single'?['s1_d10_val','s1_d30_val','s1_d60_val','s1_cu_val','s1_cc_val','s1_cucc_check']:
                ['ss_d10','ss_d30','ss_d60','ss_cu','ss_cc','ss_gradcheck'];
-  const [d10,d30,d60,cu,cc,chk] = dIds.map(id=>gt(id));
+  let [d10,d30,d60,cu,cc,chk] = dIds.map(id=>gt(id));
+  if(chk && /[\u0600-\u06FF]/.test(chk)) chk='N/A \u2014 insufficient data (D10/D30/D60)';
   const GFn = mode==='double'?getCombinedPassing:mode==='single'?s1_getCombinedPassing:ss_getPass;
   const p475=GFn(4.75), p075=GFn(0.075);
   const gravel=(!isNaN(p475)&&!isNaN(p075))?(100-p475).toFixed(1)+'%':'—';
@@ -596,9 +597,9 @@ function _renderIRMChart(mode){
     margin:{l:45,r:10,t:15,b:50},
     paper_bgcolor:'#fff', plot_bgcolor:'#fafafa',
     xaxis:{type:'log',autorange:false,range:[2.18,-1.40],gridcolor:'#eee',zeroline:false,
-      tickvals:[75,50,25,19,9.5,4.75,2,0.425,0.075],
-      ticktext:['75','50','25','19','9.5','4.75','2','0.425','0.075'],
-      tickangle:-45, tickfont:{size:8}, title:{text:'Particle Size (mm)',font:{size:9}}},
+      tickvals:[75,25,9.5,2,0.425,0.075],
+      ticktext:['75','25','9.5','2','0.425','0.075'],
+      tickangle:0, tickfont:{size:10}, title:{text:'Particle Size (mm)',font:{size:10}}},
     yaxis:{range:[-6,110],gridcolor:'#eee',zeroline:true,tickfont:{size:8},title:{text:'% Passing',font:{size:9}}},
     shapes:[...vShapes,...hShapes,...dxOvIRM.shapes],
     annotations:[...dxOvIRM.annotations],

@@ -28,7 +28,9 @@ const FRAMES={
              date:['sampleDate','testDate']},
   proctor:{el:'f-proctor',code:['sampleNo1557','sampleNo698'],proj:['projectName1557','projectName698'],
            client:['clientName1557','clientName698'],
-           date:['testDate1557','testDate698','dateReceived1557','dateReceived698']}
+           date:['testDate1557','testDate698','dateReceived1557','dateReceived698']},
+  d854:{el:'f-d854',code:['sno'],proj:['projName854'],client:['clientName854'],date:['dr','dt']},
+  c127:{el:'f-c127',code:['sno'],proj:['projName127'],client:['clientName127'],date:['dr','dt']}
 };
 
 const $=id=>document.getElementById(id);
@@ -206,6 +208,15 @@ function readProctor(){
   const raw=(d.getElementById('resultBox1557')||{}).textContent||'';
   return {mdd:main[0], omc:main[1], mddCorr:corr[0], omcCorr:corr[1], raw:raw};
 }
+/* G@20 من D854 لمنحنى التشبع، وOD من C127 لتصحيح D4718 */
+function readSG20(){
+  try{ const d=docOf('d854'); if(!d) return NaN;
+    const e=d.getElementById('rG'); return e?numOf(e.textContent):NaN; }catch(e){ return NaN; }
+}
+function readAggOD(){
+  try{ const d=docOf('c127'); if(!d) return NaN;
+    const e=d.getElementById('rOD'); return e?numOf(e.textContent):NaN; }catch(e){ return NaN; }
+}
 /* ══════════════════ ربط التبويبات ببعضها ══════════════════
    كل رقم بيتكرر في أكتر من تبويب بيتسحب من مصدره:
    1) أتربيرج D4318 ← التدرج D6913 (LL و PL)
@@ -294,6 +305,10 @@ function syncLinks(force){
       const pass=gradPassing(g,sv.mm);
       const pc=isFinite(pass)?Math.round((100-pass)*10)/10:NaN;
       if(isFinite(pc)&&autoSet(dp,'pcVal'+p,pc.toFixed(1),force)) n++;
+      const gmOD=readAggOD();
+      if(isFinite(gmOD)&&autoSet(dp,'gmVal'+p,gmOD.toFixed(2),force)) n++;
+      const gs20=readSG20();
+      if(isFinite(gs20)&&autoSet(dp,'gsValue'+p,gs20.toFixed(2),force)) n++;
       const pass19=gradPassing(g,19);
       if(isFinite(pass19)) autoSet(dp,'percentRetained34in'+p,(100-pass19).toFixed(1),force);
       autoSet(dp,'percentPassingNo200'+p,g.p200.toFixed(1),force);
@@ -975,7 +990,7 @@ function pack(str){
 function unpack(s){ if(!s) return ''; return s[0]==='z'?lzwDec(s.slice(1)):s.slice(1); }
 
 /* ── خط الأساس (حالة المنصات الافتراضية) — بيتخزن مرة واحدة ── */
-const BASE_KEY='qlp_base_v2';
+const BASE_KEY='qlp_base_v3';
 let BASE={};
 function baseOf(t){
   if(BASE[t]!=null) return BASE[t];
@@ -1036,6 +1051,12 @@ function recalcAll(){
     try{ if(typeof w.calcPL==='function') w.calcPL(); }catch(e){}
     try{ if(typeof w.updateReport==='function') w.updateReport(); }catch(e){}
   }catch(e){}
+  ['d854','c127'].forEach(t=>{
+    try{ const w=$('f-'+t).contentWindow;
+      if(w && typeof w.calcAll==='function') w.calcAll();
+      if(w && typeof w.fillReport==='function') w.fillReport();
+    }catch(e){}
+  });
 }
 function readClassification(){
   try{
@@ -1058,6 +1079,12 @@ function currentStatus(){
   const done={g:(g&&isFinite(g.p200))?1:0, a:(a&&isFinite(a.ll))?1:0, p:(p&&isFinite(p.mdd))?1:0, c:cDone?1:0};
   const out={};
   ['g','a','p','c'].forEach(k=>{ out[k]= REQ[k] ? (done[k]?2:1) : 0; });
+  /* الكثافة النوعية والركام الخشن مالهمش مربع في «الاختبارات المطلوبة»،
+     فبيظهروا في السجل «محسوب» لو فيه نتيجة، و«مش مطلوب» لو التبويب فاضي */
+  const res=(t,id)=>{ try{ const d=docOf(t); const e=d&&d.getElementById(id);
+    const v=e?String(e.textContent||'').trim():''; return !!v && v!=='\u2014'; }catch(e){ return false; } };
+  out.s=res('d854','rpG20')?2:0;
+  out.x=res('c127','rOD')?2:0;
   return out;
 }
 /* ── علامة الحفظ الظاهرة في شريط كل تبويب ── */
@@ -1097,7 +1124,8 @@ function saveFromTab(t){
 /* لو خانة الكود فوق فاضية، خد الكود من خانة العينة جوه التبويب نفسه
    (نفس اللي بيتطبع في التقرير) بدل ما الحفظ يوقف */
 function codeFromTabs(){
-  const tries=[['gradation',['sampleNo']],['atterberg',['sampleId']],['proctor',['sampleNo1557','sampleNo698']]];
+  const tries=[['gradation',['sampleNo']],['atterberg',['sampleId']],['proctor',['sampleNo1557','sampleNo698']],
+               ['d854',['sno']],['c127',['sno']]];
   for(const [t,ids] of tries){
     const d=docOf(t); if(!d) continue;
     for(const id of ids){
@@ -1148,7 +1176,8 @@ function saveCurrentSample(){
       project: $('proj').value.trim(),
       t: currentStatus(),
       req: {g:REQ.g,a:REQ.a,p:REQ.p,c:REQ.c},
-      f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor'))},
+      f: {g:pack(diffForm('gradation')), a:pack(diffForm('atterberg')), p:pack(diffForm('proctor')),
+          sg:pack(diffForm('d854')), ca:pack(diffForm('c127'))},
       u: Date.now()
     };
     const i=arr.findIndex(s=>s.code===code);
@@ -1172,10 +1201,11 @@ function openSample(id){
   ST={code:s.code||'',project:s.project||'',client:s.client||'',date:s.date||''};
   REQ = s.req ? {g:s.req.g?1:0,a:s.req.a?1:0,p:s.req.p?1:0,c:s.req.c?1:0} : {g:1,a:1,p:1,c:1};
   syncReqUI(); saveReq();
-  ['gradation','atterberg','proctor'].forEach(t=>{
+  const KEY={gradation:'g',atterberg:'a',proctor:'p',d854:'sg',c127:'ca'};
+  ['gradation','atterberg','proctor','d854','c127'].forEach(t=>{
     resetForm(t);                                  /* رجّع المنصة لحالتها الافتراضية */
     try{ applyForm(t, baseOf(t)); }catch(e){}       /* وبعدين حالتها اللي كانت عليها وقت الفتح (حقول بتتحسب لوحدها) */
-    const k = t==='gradation'?'g':(t==='atterberg'?'a':'p');
+    const k = KEY[t];
     applyForm(t, unpack(s.f&&s.f[k]));             /* وبعدين قراءات العينة نفسها */
   });
   applyToAll(true);                                /* بيانات العينة (كود/مشروع/عميل/تاريخ) بعد التصفير */
@@ -1185,6 +1215,21 @@ function openSample(id){
   /* العينة المفتوحة من السجل محفوظة أصلاً — العلامة تقول كده بدل «فيه تغييرات» */
   setTimeout(()=>{ document.querySelectorAll('.savemark').forEach(m=>{ m.textContent='✔ العينة '+s.code+' محفوظة في السجل'; m.classList.add('ok'); }); },600);
   flash('فتحت العينة '+s.code);
+}
+/* «تعديل»: يفتح العينة وبعدها يودّيك على طول على أول تبويب فيه قراءات محفوظة
+   للكود ده، بدل ما تدور على الكود في كل تبويب بنفسك */
+function editSample(id){
+  openSample(id);
+  const arr=logRead(), s=arr.find(x=>x.id===id);
+  const f=(s&&s.f)||{};
+  const order=[['gradation','g'],['atterberg','a'],['proctor','p'],['d854','sg'],['c127','ca']];
+  let target='summary';
+  for(const [t,k] of order){
+    const v=f[k];
+    if(v && String(v).length>4){ target=t; break; }
+  }
+  const NAME={gradation:'التدرج',atterberg:'أتربيرج',proctor:'البروكتور',d854:'الكثافة النوعية',c127:'الركام الخشن'};
+  setTimeout(()=>{ show(target); flash('بتعدّل العينة '+(s?s.code:'')+(NAME[target]?' — في تبويب «'+NAME[target]+'»':'')); },700);
 }
 function duplicateSample(id){
   const arr=logRead(), s=arr.find(x=>x.id===id);
@@ -1250,9 +1295,9 @@ function stPill(v){
 /* بيانات قديمة (قبل الاختبارات المطلوبة): 1=محسوب و0=ناقص */
 function normT(s){
   const t=(s&&s.t)||{};
-  if(s&&s.req) return {g:t.g,a:t.a,p:t.p,c:t.c};
+  if(s&&s.req) return {g:t.g,a:t.a,p:t.p,c:t.c,s:t.s||0,x:t.x||0};
   const m=v=>(v===1?2:1);
-  return {g:m(t.g),a:m(t.a),p:m(t.p),c:m(t.c)};
+  return {g:m(t.g),a:m(t.a),p:m(t.p),c:m(t.c),s:m(t.s||0),x:m(t.x||0)};
 }
 function renderLog(){
   const wrap=$('logWrap'); if(!wrap) return;
@@ -1296,13 +1341,16 @@ function renderLog(){
       '<td data-l="أتربيرج">'+stPill(t.a)+'</td>'+
       '<td data-l="البروكتور">'+stPill(t.p)+'</td>'+
       '<td data-l="التصنيف">'+stPill(t.c)+'</td>'+
-      '<td class="racts"><button class="btn" onclick="openSample(\''+s.id+'\')">فتح</button>'+
+      '<td data-l="الكثافة النوعية">'+stPill(t.s)+'</td>'+
+      '<td data-l="الركام الخشن">'+stPill(t.x)+'</td>'+
+      '<td class="racts"><button class="btn primary" onclick="editSample(\''+s.id+'\')">تعديل</button>'+
+        '<button class="btn" onclick="openSample(\''+s.id+'\')">فتح</button>'+
         '<button class="btn" onclick="duplicateSample(\''+s.id+'\')">نسخة</button>'+
         '<button class="btn danger" onclick="deleteSample(\''+s.id+'\')">حذف</button></td>'+
     '</tr>';
   }).join('');
   wrap.innerHTML='<div class="logtable"><table><thead><tr>'+
-    '<th>الكود</th><th>التاريخ</th><th>العميل</th><th>المشروع</th><th>التدرج</th><th>أتربيرج</th><th>البروكتور</th><th>التصنيف</th><th>إجراءات</th>'+
+    '<th>الكود</th><th>التاريخ</th><th>العميل</th><th>المشروع</th><th>التدرج</th><th>أتربيرج</th><th>البروكتور</th><th>التصنيف</th><th>الكثافة النوعية</th><th>الركام الخشن</th><th>إجراءات</th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 
@@ -1376,9 +1424,10 @@ function wireInnerSave(t,doc){
   try{ logBoot(); }catch(e){ renderLog(); }
   try{ qlStatus(); }catch(e){}
   const h=(location.hash||'').replace('#','');
-  if(h&&['summary','gradation','atterberg','proctor','classification','log'].indexOf(h)>=0) show(h);
-  const frames=['f-gradation','f-atterberg','f-proctor','f-classification'];
-  const idToTab={'f-gradation':'gradation','f-atterberg':'atterberg','f-proctor':'proctor','f-classification':'classification'};
+  if(h&&['summary','gradation','atterberg','proctor','d854','c127','classification','log'].indexOf(h)>=0) show(h);
+  const frames=['f-gradation','f-atterberg','f-proctor','f-classification','f-d854','f-c127'];
+  const idToTab={'f-gradation':'gradation','f-atterberg':'atterberg','f-proctor':'proctor',
+                 'f-classification':'classification','f-d854':'d854','f-c127':'c127'};
   let left=frames.length;
   frames.forEach(id=>{
     const f=$(id);
@@ -1531,13 +1580,13 @@ function rptStyleInit(){
   var v=rptStyle();
   Array.prototype.forEach.call(document.querySelectorAll('input[name="rptStyle"]'), function(el){ el.checked=(el.value===v); });
 }
-function rptSel(){ try{ var o=JSON.parse(localStorage.getItem(RPT_KEY)||'null'); return o&&typeof o==='object'?o:{g:1,a:1,p:1}; }catch(e){ return {g:1,a:1,p:1}; } }
+function rptSel(){ try{ var o=JSON.parse(localStorage.getItem(RPT_KEY)||'null'); return o&&typeof o==='object'?o:{g:1,a:1,p:1,s:1,c:1}; }catch(e){ return {g:1,a:1,p:1,s:1,c:1}; } }
 function rptToggle(k,on){ var s=rptSel(); s[k]=on?1:0; try{ localStorage.setItem(RPT_KEY,JSON.stringify(s)); }catch(e){} rptInit(); }
 function rptInit(){
   try{ rptStyleInit(); }catch(e){}
   var s=rptSel();
-  ['g','a','p'].forEach(function(k){ var el=document.getElementById('rpt'+k.toUpperCase()); if(el) el.checked=!!s[k]; });
-  var any=!!(s.g||s.a||s.p);
+  ['g','a','p','s','c'].forEach(function(k){ var el=document.getElementById('rpt'+k.toUpperCase()); if(el) el.checked=!!s[k]; });
+  var any=!!(s.g||s.a||s.p||s.s||s.c);
   var btn=document.getElementById('rptBtn'); if(btn) btn.disabled=!any;
   var note=document.getElementById('rptNote');
   if(note){
@@ -1593,7 +1642,7 @@ function rptSection(t,title){
 
 function _b64(str){ return btoa(unescape(encodeURIComponent(str))); }
 function _esc(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-var RPT_W={gradation:794,atterberg:1000,proctor:900};
+var RPT_W={gradation:794,atterberg:1000,proctor:900,d854:900,c127:900};
 function _stripBrand(root){
   var bad=['منصة القصبي','دليل الأكواد','mohamedsd-lab','MATERIALS AND DESIGN'];
   var els=root.querySelectorAll('*');
@@ -1636,6 +1685,8 @@ function platReport(t,W0,opts){
   } else {
     if(t==='gradation') node=d.getElementById('a4Report');
     else if(t==='atterberg') node=d.getElementById('reportWrapper');
+    else if(t==='d854') node=d.getElementById('reportD854');
+    else if(t==='c127') node=d.getElementById('reportC127');
     else node=d.getElementById('reportOverlay1557')||d.getElementById('reportOverlay698');
     if(!node) return null;
     var st=node.style, prev=[st.display, st.visibility, st.position, st.left, st.top], forced=false;
@@ -1657,7 +1708,7 @@ function platReport(t,W0,opts){
     }
     if(t==='proctor'){
       var pi=clone.querySelector('#rp-chartImg');
-      if(pi){ if(w.__pngP){ pi.src=w.__pngP; } else if(pi.parentNode){ pi.parentNode.style.display='none'; } }
+      if(pi){ if(w.__pngP){ pi.src=w.__pngP; pi.style.width='100%'; pi.style.maxWidth='100%'; pi.style.height='auto'; } else if(pi.parentNode){ pi.parentNode.style.display='none'; } }
     }
     if(t==='atterberg' && w.__png){
       var pmap={'flowChartReport':w.__png.flow2||w.__png.flow,'plasticityChartReport':w.__png.plast2||w.__png.plast};
@@ -1689,6 +1740,14 @@ function platReport(t,W0,opts){
     body=clone.outerHTML;
     Array.prototype.forEach.call(d.querySelectorAll('style'), function(x){ css+=x.textContent+'\n'; });
   }
+  if((t==='d854'||t==='c127') && opts && opts.h){
+    var fillCss='<style>.rptfill{display:flex;flex-direction:column;box-sizing:border-box}'
+      +'.rptfill>section{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}'
+      +'.rptfill .rpt-grow{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}'
+      +'.rptfill .rpt-grow>table{height:100%;flex:1 1 auto}'
+      +'.rptfill .rpt-grow>table td,.rptfill .rpt-grow>table th{vertical-align:middle}</style>';
+    body='<div class="rptfill" style="height:'+opts.h+'px">'+fillCss+body+'</div>';
+  }
   var W=W0||RPT_W[t]||794;
   /* التقارير بترسم بعرض ثابت، فقواعد الموبايل الخاصة بالمنصات مش لازم تشتغل هنا:
      لو عرض الإطار أقل من 768px كانت الجداول بتتحول عمود واحد والتقرير يطول ويتصغر. */
@@ -1703,6 +1762,11 @@ function platReport(t,W0,opts){
     +'.report-wrapper{width:100%!important;max-width:100%!important;margin:0!important}';
   /* تقرير البروكتور قصير عن الصفحة، فخانة الرسم بتتحدد بالبكسل من بره */
   var stretch='';
+  /* رسمة البروكتور في التقرير لازم تاخد عرض الخانة كله مهما كان مقاس الشاشة */
+  stretch+='html,body{overflow:hidden!important}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}'
+    +'#rp-chartImg,.rep-chart-row img{width:100%!important;max-width:100%!important;height:228px!important;max-height:none!important;flex:1 1 100%!important;object-fit:fill!important;display:block!important}'
+    +'.rep-chart-row{width:100%!important;align-items:stretch!important;height:228px!important}'
+    +'.rep-box-body{padding:4px!important}';
   if(opts && opts.chartH){
     stretch='#rp-chartImg{height:'+opts.chartH+'px!important;max-height:none!important;width:100%!important;object-fit:contain!important}'
       +'.rep-chart-row{align-items:stretch!important}';
@@ -1849,6 +1913,15 @@ function rptFull(t,title,no){
   var lhF=lhSet(), lh=lhF.h, ft=lhF.f;
   /* 24 (شريط اسم التقرير) + 24 (فرق الأمان تحت المحتوى) + 18 (رقم الصفحة) */
   var avail=PAGE_H-24-lh.h-ft.h-24-18;
+  if(t==='d854'||t==='c127'){
+    var W0=RPT_W[t]||900, S0=PAGE_W/W0, H0=Math.round(avail/S0);
+    var rr=platReport(t,W0,{h:H0});
+    if(!rr) return Promise.resolve('<section class="pgwrap">'+cap+lh.html+'<div class="rp-miss">Report not ready — run the calculation in the tab first.</div><div class="pgfoot">'+ft.html+'</div><div class="pgno">'+no+'</div></section>');
+    return Promise.resolve('<section class="pgwrap">'+lh.html+cap
+      +'<div class="pgsc" style="height:'+avail+'px;width:'+Math.round(W0*S0)+'px;overflow:hidden"><iframe class="pgf" style="width:'+W0+'px;height:'+H0+'px;transform:scale('+S0+');transform-origin:top right" srcdoc="'+_esc(rr.html)+'"></iframe></div>'
+      +'<div class="pgfoot">'+ft.html+'</div>'
+      +'<div class="pgno">'+no+'</div></section>');
+  }
   var opts=null;
   return _fitReport(t,avail,opts).then(function(f){
     if(!f) return '<section class="pgwrap">'+cap+lh.html+'<div class="rp-miss">Report not ready — run the calculation in the tab first.</div><div class="pgfoot">'+ft.html+'</div><div class="pgno">'+no+'</div></section>';
@@ -1952,7 +2025,8 @@ function _prepPlatform(t){
       /* الرسم بيتصور بعرض ثابت عشان يطلع في التقرير بشكل مستطيل عريض
          مهما كان مقاس شاشة الموبايل */
       var cvP=w.document.getElementById('proctorChart1557');
-      if(cvP){ try{ cvP.__qlOld=cvP.getAttribute('style'); cvP.style.width='820px'; cvP.style.height='380px'; cvP.style.maxWidth='none'; }catch(e){} }
+      if(cvP){ try{ cvP.__qlOld=cvP.getAttribute('style'); cvP.style.width='820px'; cvP.style.height='380px'; cvP.style.maxWidth='none'; }catch(e){}
+        try{ var chP=(w.Chart&&w.Chart.getChart)?w.Chart.getChart(cvP):null; if(chP){ chP.resize(820,380); chP.options.animation=false; chP.update('none'); if(chP.render) chP.render(); } }catch(e){} }
       if(typeof w.forceChartRender==='function') w.forceChartRender('1557');
       setTimeout(function(){
         var u=null;
@@ -1983,9 +2057,23 @@ function _buildCombinedReport(){
   if(!(s.g||s.a||s.p)){ flash('علّم على اختبار واحد على الأقل'); return; }
   try{ refreshResults(); }catch(e){}
   var sel=[];
-  if(s.g) sel.push(['gradation',{n:'1',t:'Gradation',c:'ASTM D6913'}]);
-  if(s.a) sel.push(['atterberg',{n:'2',t:'Atterberg Limits',c:'ASTM D4318'}]);
-  if(s.p) sel.push(['proctor',{n:'3',t:'Proctor',c:'ASTM D1557 / D698'}]);
+  function _hasData(t){
+    try{
+      var f=document.getElementById('f-'+t); if(!f||!f.contentDocument) return false;
+      var id=(t==='d854')?'rG':((t==='c127')?'rOD':null);
+      if(!id) return true;
+      var e=f.contentDocument.getElementById(id);
+      var v=e?String(e.textContent||'').trim():'';
+      return !!v && v!=='\u2014';
+    }catch(e){ return false; }
+  }
+  if(s.g) sel.push(['gradation',{t:'Gradation',c:'ASTM D6913'}]);
+  if(s.a) sel.push(['atterberg',{t:'Atterberg Limits',c:'ASTM D4318'}]);
+  if(s.p) sel.push(['proctor',{t:'Proctor',c:'ASTM D1557 / D698'}]);
+  if(s.s && _hasData('d854')) sel.push(['d854',{t:'Specific Gravity of Soil Solids',c:'ASTM D854-14'}]);
+  if(s.c && _hasData('c127')) sel.push(['c127',{t:'Relative Density and Absorption of Coarse Aggregate',c:'ASTM C127-15'}]);
+  sel.forEach(function(x,i){ x[1].n=String(i+1); });
+  function _noOf(k){ for(var i=0;i<sel.length;i++){ if(sel[i][0]===k) return String(i+1); } return ''; }
   var N=sel.length+1;
   function pgno(i){ return 'Page '+i+' of '+N; }
   var secsP=Promise.all(sel.map(function(x,i){ return rptFull(x[0],x[1],pgno(i+2)); }));
@@ -2035,7 +2123,7 @@ function _buildCombinedReport(){
     var wg=_cw('gradation'), GR=(wg&&wg.document.getElementById('rpt_classBody'))?_rowMap(wg,'rpt_classBody'):{};
     var uscsCode=GR['uscs']||'', uscsName=GR['uscs__note']||'';
     if(uscsName===uscsCode) uscsName='';
-    blocks.push({n:'1',t:'Gradation',c:'ASTM D6913',cells:[
+    blocks.push({n:_noOf('gradation'),t:'Gradation',c:'ASTM D6913',cells:[
       _cell('USCS Classification',uscsCode,'',uscsName),
       _cell('AASHTO',GR['aashto']||'','',GR['aashto__note']||''),
       _cell('D10',GR['d10']||'','mm'),
@@ -2053,7 +2141,7 @@ function _buildCombinedReport(){
   }
   if(s.a){
     var wa=_cw('atterberg');
-    blocks.push({n:'2',t:'Atterberg Limits',c:'ASTM D4318',cells:[
+    blocks.push({n:_noOf('atterberg'),t:'Atterberg Limits',c:'ASTM D4318',cells:[
       _cell('LL — Liquid Limit',_byId(wa,'rpt_LL'),'%'),
       _cell('PL — Plastic Limit',_byId(wa,'rpt_PL'),'%'),
       _cell('PI — Plasticity Index',_byId(wa,'rpt_PI'),'%'),
@@ -2084,11 +2172,29 @@ function _buildCombinedReport(){
     var omcB=pr['optimum moisture content (omc)']||pr['uncorrected omc']||'';
     var mddC=pr['corrected mdd (d4718)']||'';
     var omcC=pr['corrected omc (d4718)']||'';
-    blocks.push({n:'3',t:'Proctor',c:'ASTM D1557 / D698',cells:[
+    blocks.push({n:_noOf('proctor'),t:'Proctor',c:'ASTM D1557 / D698',cells:[
       _cell('MDD (uncorrected)',mddB,''),
       _cell('OMC (uncorrected)',omcB,''),
       _cell('MDD (corrected)',mddC,''),
       _cell('OMC (corrected)',omcC,'')
+    ]});
+  }
+  if(s.s && _hasData('d854')){
+    var ws=_cw('d854');
+    blocks.push({n:_noOf('d854'),t:'Specific Gravity',c:'ASTM D854-14',cells:[
+      _cell('G@20&deg;C',_byId(ws,'rpG20'),''),
+      _cell('Gt at test temp.',_byId(ws,'rpGt'),''),
+      _cell('Temperature coeff. K',_byId(ws,'rpK'),''),
+      _cell('Water density &rho;w,t',_byId(ws,'rpRwt'),'g/mL')
+    ]});
+  }
+  if(s.c && _hasData('c127')){
+    var wa=_cw('c127');
+    blocks.push({n:_noOf('c127'),t:'Coarse Aggregate',c:'ASTM C127-15',cells:[
+      _cell('Relative density (OD)',_byId(wa,'rpOD'),''),
+      _cell('Relative density (SSD)',_byId(wa,'rpSSD'),''),
+      _cell('Apparent relative density',_byId(wa,'rpAPP'),''),
+      _cell('Absorption',_byId(wa,'rpABS'),'')
     ]});
   }
   var sumHTML='<div class="cov-lab">Results Summary</div><div class="cov-blocks">'
