@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="../../assets/lhdb.js?v=quick-20261226-2327"></script>
+<script src="../../assets/lhdb.js?v=quick-20261230-1200"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ASTM D6913 Double Separation</title>
-<link rel="stylesheet" href="assets/style.css?v=quick-20261226-2327">
-<link rel="stylesheet" href="assets/log.css?v=quick-20261226-2327">
-<script src="assets/plotly.min.js?v=quick-20261226-2327"></script>
-<script src="assets/xlsx.full.min.js?v=quick-20261226-2327"></script>
-<script src="assets/exceljs.min.js?v=quick-20261226-2327"></script><script src="assets/html2canvas.min.js?v=quick-20261226-2327"></script><script src="assets/jspdf.umd.min.js?v=quick-20261226-2327"></script><script src="assets/docx.min.js?v=quick-20261226-2327"></script>
+<link rel="stylesheet" href="assets/style.css?v=quick-20261230-1200">
+<link rel="stylesheet" href="assets/log.css?v=quick-20261230-1200">
+<script src="assets/plotly.min.js?v=quick-20261230-1200"></script>
+<script src="assets/xlsx.full.min.js?v=quick-20261230-1200"></script>
+<script src="assets/exceljs.min.js?v=quick-20261230-1200"></script><script src="assets/html2canvas.min.js?v=quick-20261230-1200"></script><script src="assets/jspdf.umd.min.js?v=quick-20261230-1200"></script><script src="assets/docx.min.js?v=quick-20261230-1200"></script>
 </head>
 <body>
 
@@ -371,6 +371,7 @@
     <div class="actions">
       <button class="btn-reset" onclick="resetForm()">🔄 إعادة تعيين</button>
       <button class="btn-calc" onclick="calculate()">⚙️ احسب النتائج</button>
+      <span class="auto-note" title="الحساب بيشتغل لوحده — زرار الحساب للتحقق اليدوي بس">⚡ الحساب تلقائي — النتائج بتتحدّث أول ما تكتب أي رقم</span>
       <button class="btn-save" onclick="openInlineReport('double')" id="btnSave" style="background:linear-gradient(135deg,#4a1a8a,#7b3db5);color:#fff;padding:10px 22px;font-size:14px;font-weight:700;border:none;border-radius:6px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)">🖨️ عرض التقرير</button>
       <button class="btn-log-save" onclick="SampleLog.save('double')">📋 حفظ في سجل العينات</button>
       <button class="btn-session-save" onclick="saveSession()">💾 حفظ البيانات (JSON)</button>
@@ -668,6 +669,7 @@
     <div class="actions">
       <button class="btn-reset" onclick="s1_resetForm()">🔄 إعادة تعيين</button>
       <button class="btn-calc" onclick="s1_calculate()">⚙️ احسب النتائج</button>
+      <span class="auto-note" title="الحساب بيشتغل لوحده — زرار الحساب للتحقق اليدوي بس">⚡ الحساب تلقائي — النتائج بتتحدّث أول ما تكتب أي رقم</span>
       <button onclick="openInlineReport('single')" style="background:linear-gradient(135deg,#4a1a8a,#7b3db5);color:#fff;padding:10px 22px;font-size:14px;font-weight:700;border:none;border-radius:6px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)">🖨️ عرض التقرير</button>
       <button class="btn-log-save" onclick="SampleLog.save('single')">📋 حفظ في سجل العينات</button>
       <button class="btn-session-save" onclick="saveSession_s1()">💾 حفظ البيانات (JSON)</button>
@@ -1134,6 +1136,7 @@
     <div class="actions">
       <button class="btn-reset" onclick="ss_reset()">🔄 إعادة تعيين</button>
       <button class="btn-calc" onclick="ss_calculate()">⚙️ احسب النتائج</button>
+      <span class="auto-note" title="الحساب بيشتغل لوحده — زرار الحساب للتحقق اليدوي بس">⚡ الحساب تلقائي — النتائج بتتحدّث أول ما تكتب أي رقم</span>
       <button onclick="openInlineReport('simple')" style="background:linear-gradient(135deg,#4a1a8a,#7b3db5);color:#fff;padding:10px 22px;font-size:14px;font-weight:700;border:none;border-radius:6px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)">🖨️ عرض التقرير</button>
       <button class="btn-log-save" onclick="SampleLog.save('simple')">📋 حفظ في سجل العينات</button>
       <button class="btn-session-save" onclick="saveSession_ss()">💾 حفظ البيانات (JSON)</button>
@@ -1265,7 +1268,7 @@
 </div>
 
 
-<script src="assets/app-core.js?v=quick-20261226-2327"></script>
+<script src="assets/app-core.js?v=quick-20261230-1200"></script>
 <!-- ═══ INLINE REPORT MODAL ═══ -->
 <div id="inlineReportModal" class="modal" style="display:none">
   <div class="modal-box" style="max-width:870px;width:97%">
@@ -1328,9 +1331,9 @@
   </div>
 </div>
 
-<script src="assets/app-report.js?v=quick-20261226-2327"></script>
+<script src="assets/app-report.js?v=quick-20261230-1200"></script>
 
-<script src="assets/app-header.js?v=quick-20261226-2327"></script>
+<script src="assets/app-header.js?v=quick-20261230-1200"></script>
 <script>
 /* ── معاينة قبل الطباعة: شريط فيه زرار الطباعة بدل ما يطبع أوتوماتيك ── */
 function __ppBarWin(w){
@@ -1348,8 +1351,8 @@ function __ppBarWin(w){
   }catch(e){}
 }
 </script>
-<script src="assets/app-checks.js?v=quick-20261226-2327"></script>
-<script src="assets/app-log.js?v=quick-20261226-2327"></script>
+<script src="assets/app-checks.js?v=quick-20261230-1200"></script>
+<script src="assets/app-log.js?v=quick-20261230-1200"></script>
 <script>
 (function(){
   function upd(){var m=document.getElementById('methodUsed'),t=document.getElementById('edTxtGrad');
@@ -1402,5 +1405,35 @@ function __ppBarWin(w){
 })();
 </script>
 
+<script src="../../assets/autocalc.js?v=quick-20261230-1200"></script>
+<script>
+/* ═══ الحساب الفوري — الأنواع الثلاثة (نخل مركب فصلين / فصل واحد / نخل مفرد) ═══
+   أي رقم يتكتب في القسم المفتوح بيحسب على طول، وأول ما تغيّر نوع الفصل
+   بتحسب النسخة الجديدة. */
+(function () {
+  var MODES = [
+    { sec: 'tab_test',   fn: 'calculate'    },   /* نخل مركب — فصلين */
+    { sec: 'tab_single', fn: 's1_calculate' },   /* فصل واحد */
+    { sec: 'tab_simp',   fn: 'ss_calculate' }    /* نخل مفرد */
+  ];
+  function activeFn() {
+    for (var i = 0; i < MODES.length; i++) {
+      var el = document.getElementById(MODES[i].sec);
+      if (el && el.classList.contains('active')) return MODES[i].fn;
+    }
+    return null;
+  }
+  QLPAuto({
+    tab: 'gradation',
+    delay: 420,
+    calc: function () {
+      var fn = activeFn();
+      if (!fn || typeof window[fn] !== 'function') return;
+      window[fn]();
+    },
+    after: ['#btn_test', '#btn_single', '#btn_simp']
+  });
+})();
+</script>
 </body>
 </html>

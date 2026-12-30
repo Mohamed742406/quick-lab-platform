@@ -409,6 +409,22 @@ function refreshResults(){
   try{ const cf=$('f-classification'); if(cf&&cf.contentWindow) cf.contentWindow.postMessage({type:'bridge'},'*'); }catch(e){}
   setTimeout(()=>{ try{ window.__RES.cls=readClassification(); renderSummary(); }catch(e){} },150);
 }
+/* ═══ الحساب الفوري ═══
+   كل تبويب بيبلّغ هنا أول ما يحسب لوحده (QLPAuto في assets/autocalc.js)،
+   فبنحدّث ملخص النتائج والتصنيف على طول بدل ما نستنى المؤقت.
+   الحارس بيمنع أي تحديث متكرر مع نفسه. */
+let _autoCalcT=null, _autoCalcBusy=false;
+window.addEventListener('message', function(e){
+  const d=e.data;
+  if(!d || d.type!=='qlp-autocalc') return;
+  if(_autoCalcBusy) return;
+  clearTimeout(_autoCalcT);
+  _autoCalcT=setTimeout(function(){
+    _autoCalcBusy=true;
+    try{ refreshResults(); }catch(err){}
+    setTimeout(function(){ _autoCalcBusy=false; },700);
+  },500);
+});
 function renderSummary(){
   const R=window.__RES||{};
   const g=R.g,a=R.a,p=R.p;
@@ -1632,6 +1648,10 @@ function pushOversizeToD854(){
     if(!w||typeof w.setOversizeFromGradation!=='function') return;
     let p4=NaN;
     try{ const g=readGradation(); if(g&&isFinite(g.p4)) p4=g.p4; }catch(e){}
+    /* R و G1 قبل السحب — عشان نعرف إذا اتغيّروا ونحسب D854 على طول */
+    const d854Snap=()=>{ try{ const dd=w.document; const a=dd.getElementById('R'), b=dd.getElementById('g1');
+      return (a?a.value:'')+'|'+(b?b.value:''); }catch(e){ return ''; } };
+    const d854Before=d854Snap();
     w.setOversizeFromGradation(isFinite(p4)?p4:null, ST.code||'');
     /* كثافة المحجوز G1@20 = الوزن النوعي الجاف (OD) للركام الخشن من تبويب C127 */
     try{
@@ -1646,6 +1666,8 @@ function pushOversizeToD854(){
       }
       if(typeof w.setOversizeG1==='function') w.setOversizeG1(isFinite(g1)?g1:null, ST.code||'');
     }catch(e){}
+    /* لو R أو G1 اتغيّروا من تبويب تاني، نتيجة D854 تتحسب على طول من غير زرار */
+    if(d854Snap()!==d854Before){ try{ if(typeof w.calcAll==='function') w.calcAll(); }catch(e){} }
     /* الوزن النوعي Gs(20) من D854 → خط التشبع (ZAV) في تبويب البروكتور */
     try{
       const df=docOf('d854'); let gs=NaN;

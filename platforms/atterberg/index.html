@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="../../assets/lhdb.js?v=quick-20261226-2327"></script>
+<script src="../../assets/lhdb.js?v=quick-20261230-1200"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Atterberg Limits Test Report — ASTM D4318</title>
@@ -5759,5 +5759,14 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 </script>
 
+<script src="../../assets/autocalc.js?v=quick-20261230-1200"></script>
+<script>
+/* ═══ الحساب الفوري — LL و PL والحدود والمخططات والملخص ═══
+   أي رقم يتكتب في أي خانة بيحسب على طول من غير زرار. */
+QLPAuto({
+  tab: 'atterberg',
+  calc: function () { if (typeof calcPL === 'function') calcPL(); }
+});
+</script>
 </body>
 </html>

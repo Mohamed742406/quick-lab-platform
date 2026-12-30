@@ -45,6 +45,7 @@
   .btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
   .btns button{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
   .btns button.sec{background:#6b7f99}
+  .auto-note{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:#1d4e89;background:#eef3fb;border:1px solid #c9d6ea;border-radius:8px;padding:5px 10px;order:99;align-self:center}
   #reportC127{display:none}
 </style>
 </head>
@@ -85,6 +86,7 @@
 
   <div class="btns">
     <button onclick="calcAll()">احسب النتيجة</button>
+    <span class="auto-note" title="الحساب بيشتغل لوحده — زرار الحساب للتحقق اليدوي بس">⚡ الحساب تلقائي — النتائج بتتحدّث أول ما تكتب أي رقم</span>
   </div>
 
   <div class="card">
@@ -266,5 +268,10 @@ window.addEventListener('load',()=>{ try{calcAll();}catch(e){} });
 })();
 </script>
 
+<script src="../../assets/autocalc.js?v=quick-20261230-1200"></script>
+<script>
+/* الحساب الفوري: أي وزن يتكتب في A أو B أو C بيطلع النتيجة على طول */
+QLPAuto({ tab: 'c127', calc: function () { if (typeof calcAll === 'function') calcAll(); } });
+</script>
 </body>
 </html>
