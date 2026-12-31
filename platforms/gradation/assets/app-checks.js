@@ -231,25 +231,19 @@ function wrap(name,m){
   const orig=window[name]; if(typeof orig!=='function')return;
   window[name]=function(){
     const miss=required(m);
-    if(miss.length){
-      /* quiet check: show what is missing, do not claim success */
-      if(m==='double'&&$('summaryBody'))$('summaryBody').innerHTML='';
-      if(m==='single'&&$('s1_summaryBody'))$('s1_summaryBody').innerHTML='';
-      ['cscf1_val','cscf2_val','cu_val','cc_val','d10_val','d30_val','d60_val','cucc_check'].forEach(i=>{const e=$(i);if(e&&m==='double')e.textContent='—';});
-      setStatus(m,'⚠️ ناقص بيانات: '+miss.join(' ، ')+' — الحساب ما تمش.',false);
-      runChecks(m);
-      return;
-    }
-    const r0=runChecks(m);
-    if(r0.mono){
-      if(m==='double'&&$('summaryBody'))$('summaryBody').innerHTML='';
-      if(m==='single'&&$('s1_summaryBody'))$('s1_summaryBody').innerHTML='';
-      ['cscf1_val','cscf2_val','cu_val','cc_val','d10_val','d30_val','d60_val','cucc_check'].forEach(i=>{const e=$(i);if(e&&m==='double')e.textContent='—';});
-      setStatus(m,'❌ في بيانات غلط (وزن تراكمي بيقل أو أكبر من العينة) — شوف الأخطاء الحمرا تحت، صحّح الخانة وبعدين الحساب هيشتغل تاني.',false);
-      return;
-    }
-    const res=orig.apply(this,arguments);
+    /* الحساب الفوري: أي رقم بيتكتب بيحسب على طول. مفيش حجب للحساب —
+       النقص أو البيانات الغلط بيتقالوا في شريط الحالة والفحوصات تحت. */
+    let res;
+    try{ res=orig.apply(this,arguments); }catch(e){ if(window.console)console.warn('calc:',e); }
     const r=runChecks(m);
+    if(miss.length){
+      setStatus(m,'⚠️ ناقص بيانات: '+miss.join(' ، ')+' — النتيجة جزئية لحد ما تكمّل الخانات دي.',false);
+      return res;
+    }
+    if(r.mono){
+      setStatus(m,'❌ في بيانات غلط (وزن تراكمي بيقل أو أكبر من العينة) — الأرقام دي مش نهائية، صحّح الخانة اللي في الفحوصات تحت.',false);
+      return res;
+    }
     const st=statusFor(m);
     if(st&&/successful|بنجاح/.test(st.textContent)){
       const bad=r.items.filter(i=>i.lv==='err').length, warn=r.items.filter(i=>i.lv==='warn').length;
