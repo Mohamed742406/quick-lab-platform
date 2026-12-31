@@ -152,6 +152,7 @@
       </select>
     </div>
     <button class="btn primary" id="rptBtn" onclick="openCombinedReport()">اطبع التقرير المجمّع / احفظه PDF</button>
+    <button class="btn" id="rptPubBtn" onclick="QLS.publishCombined()" title="ينشر التقرير المجمّع في السجل السحابي ويطلع QR على الغلاف">☁ نشر المجمّع (QR)</button>
     <div class="note ok" id="rptNote">بيطبع المعلَّم بس، وبيانات المشروع والعميل والعينة بتظهر مرة واحدة فوق.</div>
   </div>
   </section>
@@ -236,6 +237,7 @@
       <label><input type="radio" name="rptStylePrev" value="color" checked onchange="setRptStyle('color')"> ملوّن</label>
       <label><input type="radio" name="rptStylePrev" value="classic" onchange="setRptStyle('classic')"> كلاسيك (أبيض وأسود)</label>
       <button class="btn primary" onclick="rptPrevPrint()">🖨 اطبع / احفظ PDF</button>
+      <button class="btn" onclick="QLS.publishCombined()">☁ نشر المجمّع (QR)</button>
       <span class="note" id="rptPrevMsg"></span>
     </div>
     <iframe id="rptPrevFrame" title="معاينة التقرير"></iframe>
@@ -285,6 +287,7 @@
 <script src="assets/qlver.js?v=quick-20261226-2327"></script>
 <script src="assets/lhdb.js?v=quick-20261226-2327"></script>
 <script src="shell.js?v=quick-20261226-2327"></script>
+<script src="assets/qlsync.js?v=quick-20261231-1630"></script>
 <script>
 (function () {
   'use strict';

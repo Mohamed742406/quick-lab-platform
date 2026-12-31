@@ -2,7 +2,7 @@
    - كل تقرير مطبوع شايل QR بيفتح verify.html?t=<token>
    - صفحة التحقق بتعرض التقرير الأصلي كامل بدون تسجيل دخول + شريط «أصلي ومطابق»
    - النشر محتاج دخول المعمل (Firebase Auth)، والفحص بالـ QR مش محتاج أي حساب
-   نفس مشروع Firebase بتاع باقي منصاته: elkasaby-lab-reports */
+   إعدادات المشروع في fbconfig.js (مشروع المنصة السريعة لوحدها: quick-lab-45393) */
 (function(){
 var FB=window.QL_FB||{};
 var REG='qlp_ver_reg', AUTH='qlp_fb_auth', OPTS='qlp_ver_opts';

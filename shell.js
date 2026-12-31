@@ -2988,6 +2988,8 @@ function _buildCombinedReport(){
   return secsP.then(function(arr){
   var doc=docBase+arr.join('')+FIT_SCRIPT+'</body></html>';
   __REPORTED=true; updateStepper();
+  /* QR التحقق على غلاف التقرير المجمّع + تجهيز نسخة قابلة للنشر */
+  try{ if(window.QLS) doc=QLS.combined(doc,{code:ST.code,client:ST.client,project:ST.project,date:ST.date,style:'تقرير مجمّع'}); }catch(e){}
   try{ window.__rptDoc=doc; }catch(e){}
   if(rptPrevOpen(doc)) return;
   var w=window.open('','_blank');
