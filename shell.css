@@ -3,8 +3,8 @@
   --bg:#eef1f6; --line:#ccd6e4; --ink:#14213d; --muted:#5b7a9d;
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;height:100%}
-body{background:var(--bg);color:var(--ink);font-family:'Tahoma','Segoe UI',Arial,sans-serif;direction:rtl;display:flex;flex-direction:column}
+html,body{margin:0;padding:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Tahoma','Segoe UI',Arial,sans-serif;direction:rtl}
 header.bar{background:linear-gradient(90deg,var(--navy),var(--blue));color:#fff;padding:6px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .brand{display:flex;align-items:center;gap:8px;flex:1 1 250px;min-width:0;overflow:hidden}
 .brand .lg{width:32px;height:32px;border-radius:8px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:9px;line-height:1.05;text-align:center;padding:2px}
@@ -21,14 +21,16 @@ header.bar{background:linear-gradient(90deg,var(--navy),var(--blue));color:#fff;
 nav.tabs{display:flex;gap:6px;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
 nav.tabs button{flex:0 0 auto;border:1px solid var(--line);background:#f7f9fc;color:var(--ink);border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 nav.tabs button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
-main{flex:1;position:relative;min-height:0}
-section.pane{display:none;position:absolute;inset:0}
+/* الشريط العلوي وشريط التبويبات بينزلوا مع الصفحة زي أي محتوى (مفيش sticky/fixed)،
+   والتبويب نفسه بياخد ارتفاع الشاشة فالصفحة بتتحرك وتفضل الأشرطة تطلع فوق. */
+main{position:static;min-height:0}
+section.pane{display:none;position:static}
 section.pane.active{display:block}
 section.pane.hasbar{display:none}
-section.pane.hasbar.active{display:flex;flex-direction:column}
-section.pane.hasbar iframe{flex:1;min-height:0}
-section.pane iframe{width:100%;height:100%;border:0;display:block;background:#fff}
-#p-summary{overflow:auto;padding:10px}
+section.pane.hasbar.active{display:block}
+section.pane.hasbar iframe{min-height:0}
+section.pane iframe{width:100%;height:100vh;height:100dvh;min-height:520px;border:0;display:block;background:#fff}
+#p-summary{overflow:visible;padding:10px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:9px;box-shadow:0 1px 3px rgba(20,33,61,.08)}
 .card h2{margin:0 0 8px;font-size:13px;color:var(--blue);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .card h2 .sub{font-size:10.5px;color:var(--muted);font-weight:400}
@@ -124,7 +126,7 @@ body.bar-collapsed header.bar{padding:5px 8px}
 }
 
 /* تبويب سجل العينات */
-#p-log{overflow:auto;padding:10px}
+#p-log{overflow:visible;padding:10px}
 
 /* ── شريط الحفظ في السجل (ظاهر في كل تبويب) ── */
 .savebar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#fffdf5;border-bottom:1px solid var(--line);padding:7px 10px;flex:0 0 auto}
@@ -183,7 +185,7 @@ body.bar-collapsed header.bar{padding:5px 8px}
 }
 
 /* ══ شريط الخطوات ١ من ٣ ══ */
-.stepper{display:flex;align-items:center;gap:.35rem;padding:.5rem .75rem;background:#fff;border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:30;overflow-x:auto}
+.stepper{display:flex;align-items:center;gap:.35rem;padding:.5rem .75rem;background:#fff;border-bottom:1px solid #e5e7eb;position:static;overflow-x:auto}
 .stepper.off{display:none}
 .stp{display:flex;align-items:center;gap:.4rem;border:2px solid #e5e7eb;background:#fff;color:#6b7280;font-family:inherit;font-weight:800;font-size:.8rem;padding:.35rem .7rem;border-radius:9999px;cursor:pointer;white-space:nowrap}
 .stp b{width:1.25rem;height:1.25rem;border-radius:50%;background:#f3f4f6;color:#6b7280;display:flex;align-items:center;justify-content:center;font-size:.72rem}
