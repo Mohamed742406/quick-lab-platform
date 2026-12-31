@@ -461,6 +461,57 @@ function renderSummary(){
 }
 function fmt(n,d){ return (typeof n==='number'&&isFinite(n)?Number(n).toFixed(d):'—'); }
 
+/* ═══ الشريطين يختفوا مع سكرول التبويب ═══
+   الـiframe نفس الأصل، فبنربط scroll على contentWindow بتاعه مباشرة.
+   أول ما ينزل أكتر من 40px الشريطين بيطلعوا بره والمساحة بتتقفل،
+   وأول ما يرجع لأول التبويب بيرجعوا. */
+var _barH=0,_barsHidden=false;
+function _topwrap(){
+  var w=document.getElementById('topwrap'); if(w) return w;
+  var h=document.querySelector('header.bar'), n=document.querySelector('nav.tabs');
+  if(!h||!n||!h.parentNode) return null;
+  w=document.createElement('div'); w.id='topwrap';
+  h.parentNode.insertBefore(w,h);
+  w.appendChild(h); w.appendChild(n);
+  return w;
+}
+function setBarsHidden(hide){
+  var w=_topwrap(); if(!w) return;
+  if(hide===_barsHidden) return;
+  _barsHidden=!!hide;
+  document.body.classList.toggle('bars-hidden',_barsHidden);
+  if(_barsHidden){
+    _barH=w.offsetHeight||_barH||0;
+    w.style.height=_barH+'px';
+    void w.offsetHeight;
+    w.style.height='0px';
+  }else{
+    w.style.height=(_barH?_barH+'px':'auto');
+    setTimeout(function(){ if(!_barsHidden) w.style.height='auto'; },240);
+  }
+}
+function _hookTabScroll(f){
+  try{
+    var w=f&&f.contentWindow; if(!w||w.__qlBarHooked) return;
+    w.__qlBarHooked=1;
+    w.addEventListener('scroll',function(){
+      var y=0;
+      try{ y=w.scrollY||(w.document.documentElement&&w.document.documentElement.scrollTop)||(w.document.body&&w.document.body.scrollTop)||0; }catch(e){}
+      if(y>40) setBarsHidden(true);
+      else if(y<12) setBarsHidden(false);
+    },{passive:true});
+  }catch(e){}
+}
+function barsInit(){
+  if(!_topwrap()) return;
+  var hook=function(){ document.querySelectorAll('section.pane iframe').forEach(function(f){ _hookTabScroll(f); }); };
+  hook();
+  document.querySelectorAll('section.pane iframe').forEach(function(f){
+    try{ f.addEventListener('load',function(){ _hookTabScroll(f); }); }catch(e){}
+  });
+  window.addEventListener('beforeprint',function(){ setBarsHidden(false); });
+}
+if(document.readyState!=='loading') setTimeout(barsInit,0); else document.addEventListener('DOMContentLoaded',barsInit);
 function show(t){
   document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('#tabs button').forEach(b=>{
@@ -469,6 +520,7 @@ function show(t){
     if(on && b.scrollIntoView) { try{ b.scrollIntoView({inline:'center',block:'nearest'}); }catch(e){} }
   });
   const pane=$('p-'+t); if(pane) pane.classList.add('active');
+  try{ setBarsHidden(false); var _f=pane&&pane.querySelector('iframe'); if(_f) _hookTabScroll(_f); }catch(e){}
   if(t==='log'){ renderLog(); try{ logStatusUI(); }catch(e){} }
   try{ renderFormPhoto(); }catch(e){}
   try{ renderPhotoDock(); }catch(e){}

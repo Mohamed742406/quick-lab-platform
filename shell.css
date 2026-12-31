@@ -69,6 +69,14 @@ section.pane iframe{width:100%;height:100vh;height:100dvh;min-height:520px;borde
   nav.tabs{padding:5px 6px}
   nav.tabs button{padding:6px 9px;font-size:11.5px}
 }
+/* ── الشريطين يختفوا لما المستخدم ينزل جوه التبويب ──
+   الغلاف بيلف الشريط العلوي وشريط التبويبات، ولما السكرول ينزل جوه التبويب
+   ارتفاعه بيقفل والاتنين بيتحركوا لفوق بحركة قصيرة، ويرجعوا عند أول التبويب. */
+#topwrap{overflow:hidden;transition:height .2s ease}
+#topwrap header.bar,#topwrap nav.tabs{transition:transform .2s ease}
+body.bars-hidden #topwrap header.bar,body.bars-hidden #topwrap nav.tabs{transform:translateY(-100%)}
+@media print{#topwrap{height:auto!important;overflow:visible!important}
+  body.bars-hidden #topwrap header.bar,body.bars-hidden #topwrap nav.tabs{transform:none!important}}
 /* ── الشريط القابل للطي ── */
 .barToggle{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;flex:0 0 auto}
 .barToggle:hover{background:rgba(255,255,255,.28)}
