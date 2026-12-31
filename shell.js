@@ -740,6 +740,18 @@ function qrWrap(html, clone, src, t){
   const block=holder.firstElementChild;
   const target=clone.querySelector('.lh-content') || clone.querySelector('body');
   if(target && block) target.appendChild(block);
+  /* تقرير فردي بيطلع أكتر من صفحة: الكود يتحوّل لعنصر ثابت في الفوتر فيطبع في كل صفحة.
+     التقرير اللي صفحة واحدة بيفضل زي ما هو بالظبط (الكود في آخر المحتوى). */
+  try{
+    const head=clone.querySelector('head')||clone;
+    const st=src.createElement('style');
+    st.textContent='.ql-qr-fixed{position:fixed;bottom:3mm;left:3mm;right:auto;margin:0;z-index:9999;background:#fff}';
+    head.appendChild(st);
+    const sc=src.createElement('script');
+    sc.textContent="window.addEventListener('load',function(){try{var mm=96/25.4,page=297*mm,h=document.body.scrollHeight;"
+      +"if(h>page*1.05){var q=document.querySelectorAll('.ql-qr');for(var i=0;i<q.length;i++){q[i].className+=' ql-qr-fixed';}}}catch(e){}});";
+    head.appendChild(sc);
+  }catch(e){}
   const out='<!doctype html>'+clone.outerHTML;
   LAST_PRINT={html:out, fp:fp, rec:rec, tab:t, meta:printMeta(t)};
   return out;
@@ -2618,7 +2630,9 @@ function rptFull(t,title,no){
   var cap='<div class="pgcap"><b>Report '+title.n+' — '+title.t+'</b><span>'+title.c+'</span></div>';
   var lhF=lhSet(), lh=lhF.h, ft=lhF.f;
   /* 24 (شريط اسم التقرير) + 24 (فرق الأمان تحت المحتوى) + 18 (رقم الصفحة) */
-  var avail=PAGE_H-24-lh.h-ft.h-24-18;
+  /* + مساحة كود التحقق اللي بيتحط في فوتر كل صفحة (qlsync بيرسمه بعد كده) عشان ما يزحمش المحتوى */
+  var qrH=(window.QLV&&QLV.opts&&QLV.opts().qr)?54:0;
+  var avail=PAGE_H-24-lh.h-ft.h-24-18-qrH;
   if(t==='d854'||t==='c127'){
     var W0=RPT_W[t]||900, S0=PAGE_W/W0, H0=Math.round(avail/S0);
     var rr=platReport(t,W0,{h:H0});
@@ -2746,8 +2760,37 @@ function _prepPlatform(t){
     }
   }catch(e){}
 }
+/* ═══ الغلاف لازم يلاقي نتايج مهما كان التبويب المفتوح ═══
+   لو تبويب التدرج فاضي (الصفحة اتعملها إعادة تحميل أو العينة اتفتحت من السجل
+   من غير ما التبويب يتحسب)، بنرجّع العينة المحفوظة بنفس الكود قبل الطباعة.
+   بنعمل ده بس لما التبويب مفيهوش أي قراءة — عشان ما نضيعش تعديل لسه ما اتحفظش. */
+function _gradationTabEmpty(){
+  try{
+    var d=docOf('gradation'); if(!d) return false;
+    var has=false;
+    d.querySelectorAll('#summaryBody tr, #s1_summaryBody tr, #ss_tbody tr').forEach(function(tr){
+      var td=tr.querySelectorAll('td'); if(td.length<4) return;
+      var pass=numOf(td[3].textContent);
+      if(isFinite(pass)&&pass>0) has=true;
+    });
+    return !has;
+  }catch(e){ return false; }
+}
+function _restoreSampleForReport(){
+  try{
+    var code=String(ST.code||'').trim(); if(!code) return false;
+    var arr=logRead(), s=null;
+    for(var i=0;i<arr.length;i++){ if(String(arr[i].code||'').trim()===code){ s=arr[i]; break; } }
+    if(!s||!s.f||!s.f.g) return false;
+    var cur=activeTab();
+    openSample(s.id);
+    if(cur&&cur!=='summary'){ setTimeout(function(){ try{ show(cur); }catch(e){} },80); }
+    return true;
+  }catch(e){ return false; }
+}
 function openCombinedReport(){
   var s=rptSel();
+  try{ if(s.g && _gradationTabEmpty()){ _restoreSampleForReport(); } }catch(e){}
   try{
     var eg=document.getElementById('rptStyleG'), ep=document.getElementById('rptStyleP');
     if(eg) rptPlatStyle('g', eg.value, true);
@@ -2829,23 +2872,30 @@ function _buildCombinedReport(){
   var blocks=[];
   if(s.g){
     var wg=_cw('gradation'), GR=(wg&&wg.document.getElementById('rpt_classBody'))?_rowMap(wg,'rpt_classBody'):{};
-    var uscsCode=GR['uscs']||'', uscsName=GR['uscs__note']||'';
+    /* احتياطي: لو جدول التصنيف في التبويب لسه ما اتبناش (تبويب ما اتفتحش أو الصفحة اتعملها
+       إعادة تحميل)، بناخد الأرقام من نتايج التبويب المحسوبة (window.__RES) بدل شرطات. */
+    var RG=(window.__RES||{}).g||{}, RC=(window.__RES||{}).cls||{};
+    var _pick=function(a,b){ a=(a==null?'':String(a)).trim(); return (a&&a!=='—')?a:(b==null?'':String(b)); };
+    var _num=function(x,d){ return (isFinite(x)?fmt(x,d):''); };
+    var _p4=RG.p4, _p200=RG.p200;
+    var _fGrav=isFinite(_p4)?((100-_p4).toFixed(1)+'%'):'';
+    var _fSand=(isFinite(_p4)&&isFinite(_p200))?((_p4-_p200).toFixed(1)+'%'):'';
+    var _fFines=isFinite(_p200)?(_p200.toFixed(1)+'%'):'';
+    var uscsCode=_pick(GR['uscs'],RC.uscs||RG.uscs), uscsName=GR['uscs__note']||RC.uscsName||RG.uscsName||'';
     if(uscsName===uscsCode) uscsName='';
     blocks.push({n:_noOf('gradation'),t:'Gradation',c:'ASTM D6913',cells:[
       _cell('USCS Classification',uscsCode,'',uscsName),
-      _cell('AASHTO',GR['aashto']||'','',GR['aashto__note']||''),
-      _cell('D10',GR['d10']||'','mm'),
-      _cell('D30',GR['d30']||'','mm'),
-      _cell('D60',GR['d60']||'','mm'),
-      _cell('Cu',GR['cu']||'',''),
-      _cell('Cc',GR['cc']||'',''),
-      _cell('% Gravel',GR['% gravel']||'',''),
-      _cell('% Sand',GR['% sand']||'',''),
-      _cell('% Fines',GR['% fines']||'',''),
-      _cell('% Silt',GR['% silt']||'','','not in report'),
-      _cell('% Clay',GR['% clay']||'','','not in report')
-    ],
-    note:'Silt and clay are not part of the current D6913 report (sieves down to No.200 only). They come from the hydrometer curve (passing 0.002 mm) once it is added to the tab.'});
+      _cell('AASHTO',_pick(GR['aashto'],RC.aashto||RG.aashto),'',GR['aashto__note']||''),
+      _cell('D10',_pick(GR['d10'],_num(RG.d10,3)),'mm'),
+      _cell('D30',_pick(GR['d30'],_num(RG.d30,3)),'mm'),
+      _cell('D60',_pick(GR['d60'],_num(RG.d60,3)),'mm'),
+      _cell('Cu',_pick(GR['cu'],_num(RG.cu,2)),''),
+      _cell('Cc',_pick(GR['cc'],_num(RG.cc,2)),''),
+      _cell('% Gravel',_pick(GR['% gravel'],_fGrav),''),
+      _cell('% Sand',_pick(GR['% sand'],_fSand),''),
+      _cell('% Fines',_pick(GR['% fines'],_fFines),''),
+      '<div class="cov-cell" style="grid-column:span 2;justify-content:center"><span class="s">Silt and clay are not reported by D6913 (sieves down to No. 200 only) — they come from the hydrometer curve once it is added.</span></div>'
+    ]});
   }
   if(s.a){
     var wa=_cw('atterberg');

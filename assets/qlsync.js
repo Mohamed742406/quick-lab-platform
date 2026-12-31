@@ -240,11 +240,28 @@ function combined(doc, meta){
     var fp=QLV.sha256(doc);
     var rec=QLV.recFor(fp);
     var block=QLV.qrBlock(rec,fp,20);
-    var k=doc.indexOf('<div class="pgfoot">');
-    if(k<0) k=doc.indexOf('</body>');
-    if(k<0) return doc;
-    var ins='<div style="margin-top:4mm;page-break-inside:avoid">'+block+'</div>';
-    var out=doc.slice(0,k)+ins+doc.slice(k);
+    var out=doc;
+    var mini=(typeof QLV.qrMini==='function')?QLV.qrMini(rec,11):'';
+    if(mini){
+      /* QR في فوتر كل صفحة: الغلاف بياخد البلوك الكامل، وباقي الصفحات كود صغير
+         في الركن — نفس التوكن، فكل صفحة تتحقق لوحدها */
+      out=out.replace(/<section class="pgwrap"/g,'<section style="position:relative" class="pgwrap"');
+      out=out.replace(/<section class="pgcover"/g,'<section style="position:relative" class="pgcover"');
+      var chip='<div class="ql-qrp" style="position:absolute;bottom:1.5mm;left:0;z-index:6">'+mini+'</div>';
+      var parts=out.split('<div class="pgfoot">');
+      if(parts.length>1){
+        var rebuilt=parts[0];
+        for(var i=1;i<parts.length;i++){
+          rebuilt+=(i===1?('<div style="margin-top:4mm;page-break-inside:avoid">'+block+'</div>'):chip)+'<div class="pgfoot">'+parts[i];
+        }
+        out=rebuilt;
+      }
+    } else {
+      var k=out.indexOf('<div class="pgfoot">');
+      if(k<0) k=out.indexOf('</body>');
+      if(k<0) return doc;
+      out=out.slice(0,k)+'<div style="margin-top:4mm;page-break-inside:avoid">'+block+'</div>'+out.slice(k);
+    }
     LASTC={html:out,fp:fp,rec:rec,tab:'combined',meta:meta||{}};
     return out;
   }catch(e){ return doc; }

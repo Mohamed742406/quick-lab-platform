@@ -31,6 +31,9 @@ function qrBlock(rec,fp,mm){mm=mm||20;var u=verifyUrl(rec.tok);
   +'<div style="text-align:right;font-size:7pt;color:#222;line-height:1.5"><div style="font-weight:700">امسح الكود للتحقق من التقرير</div>'
   +'<div dir="ltr" style="font-size:7pt">'+esc(rec.id)+' | FP '+fp.slice(0,8).toUpperCase()+'</div></div>'
   +qrSvg(u,mm)+'</div>'}
+/* QR صغير لفوتر كل صفحة في التقرير المجمّع — نفس التوكن، حجم يمشي في الفوتر من غير زحمة */
+function qrMini(rec,mm){ mm=mm||11; var u=verifyUrl(rec.tok);
+ return '<div class="ql-qr" style="display:inline-block;background:#fff;padding:0.7mm;border:0.4px solid #dbeafe;border-radius:2px">'+qrSvg(u,mm)+'</div>'}
 /* ---- تسجيل دخول المعمل (Email/Password أو Google) ---- */
 var _tok=null;
 function authSave(a){store(AUTH,{rt:a.refreshToken||a.refresh_token,e:a.email||(store(AUTH)||{}).e||''});_tok=null}
@@ -58,6 +61,6 @@ function publish(res){
    readings:{stringValue:JSON.stringify(m.readings||{})},results:{stringValue:JSON.stringify(m.results||{})}};
  return getToken().then(function(idt){return fetch(C.fs+'/v1/projects/'+C.projectId+'/databases/(default)/documents/quick_reports?documentId='+r.tok,{method:'POST',headers:{Authorization:'Bearer '+idt,'Content-Type':'application/json'},body:JSON.stringify({fields:fields})})})
  .then(function(x){if(x.status===409){markPub(res.fp);r.pub=true;return 'exists'}if(!x.ok)throw new Error('publish-failed-'+x.status);markPub(res.fp);r.pub=true;return 'published'})}
-window.QLV={cfg:cfg,opts:opts,setQR:setQR,recFor:recFor,verifyUrl:verifyUrl,qrBlock:qrBlock,sha256:sha256,publish:publish,
+window.QLV={cfg:cfg,opts:opts,setQR:setQR,recFor:recFor,verifyUrl:verifyUrl,qrBlock:qrBlock,qrMini:qrMini,sha256:sha256,publish:publish,
  signedIn:signedIn,signInEmail:signInEmail,signInGoogle:signInGoogle,signOut:signOut,authEmail:authEmail,lastRec:lastRec,esc:esc};
 })();
