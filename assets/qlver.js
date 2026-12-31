@@ -42,13 +42,15 @@ function numTaken(idt,id){
  .then(function(rows){return (rows||[]).some(function(x){return !!(x&&x.document&&x.document.fields&&x.document.fields.id)})});}
 /* تحديث مرجع الرقم من السحابة — عند الفتح وقبل الطباعة وكل دقيقتين */
 function refresh(){
- if(!cfg().configured||!signedIn())return Promise.resolve(knownMax(yearNow()));
+ if(!cfg().configured||!signedIn()){paint();return Promise.resolve(knownMax(yearNow()))}
  var y=yearNow();
  return getToken().then(function(idt){return cloudMax(idt,y)})
-  .then(function(max){numPut(y,max);return max})
+  .then(function(max){numPut(y,max);paint();return max})
   .catch(function(){return knownMax(y)});
 }
 /* إعادة ترقيم تقرير اتحجز رقمه قبل كده — نفس التوكن، رقم جديد */
+/* شريط الحالة في المنصة بيوري رقم التقرير الجاي — نعيد رسمه بعد ما الرقم يتحدّث */
+function paint(){try{ if(typeof window.qlStatus==='function') window.qlStatus(); }catch(e){}}
 function renumber(fp,rec,y,n){
  var id=fmtNum(y,n);rec.id=id;
  var db=store(REG)||{n:0,by:{}};if(!db.by)db.by={};
