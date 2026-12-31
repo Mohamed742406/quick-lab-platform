@@ -822,7 +822,12 @@ function qlStatus(){
   if(!QLV.cfg().configured){ el.textContent='QR: Firebase مش مضبوط'; return; }
   if(!QLV.signedIn()){ el.textContent='QR: محتاج دخول المعمل الأول'; return; }
   const r=QLV.lastRec();
-  el.textContent=(qrOn?'QR على التقرير: مفعّل':'QR على التقرير: مقفول')+' — '+(r?('آخر رقم '+r.id+(r.pub?' (منشور ✓)':'')):'لسه مفيش تقرير منشور');
+  let nx='';
+  try{
+    const s=QLV.numGet?QLV.numGet():null, y=String(new Date().getFullYear());
+    if(s&&s.y===y&&s.n>=0) nx=' · التقرير الجاي '+('QL-'+y+'-'+('000000'+(s.n+1)).slice(-6));
+  }catch(e){}
+  el.textContent=(qrOn?'QR على التقرير: مفعّل':'QR على التقرير: مقفول')+' — '+(r?('آخر رقم '+r.id+(r.pub?' (منشور ✓)':'')):'لسه مفيش تقرير منشور')+nx;
 }
 async function publishReport(){
   const t=activeTab();
@@ -837,6 +842,7 @@ async function publishReport(){
   }catch(e){
     const m=String(e&&e.message||e);
     if(m==='not-signed-in'){ openAuth(); return; }
+    if(m==='number-taken'){ flash('الرقم '+e.oldId+' محجوز على السحابة — تقريرك بقى '+e.newId+'. اطبع التقرير تاني عشان الورقة تطلع بالرقم الجديد، وبعدها انشره.'); qlStatus(); return; }
     flash(m==='too-large'?'التقرير كبير أوي على النشر':('النشر فشل — '+m));
   }
   qlStatus();
@@ -866,6 +872,7 @@ function buildPrintWindow(t){
   return w;
 }
 function printTabFor(t){
+  try{ if(window.QLV&&QLV.refresh) QLV.refresh(); }catch(e){}
   const w=buildPrintWindow(t);
   if(!w){ alert('المتصفح منع فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة للموقع ده.'); return; }
   setTimeout(()=>{
